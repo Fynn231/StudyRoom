@@ -64,7 +64,9 @@ export function WelcomeScene({
   canContinue = false,
   onContinue,
   onExplore,
+  themed = false,
 }: {
+  themed?: boolean;
   returning?: boolean;
   canContinue?: boolean;
   onContinue?: () => void;
@@ -76,7 +78,9 @@ export function WelcomeScene({
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const petals = useRef<HTMLDivElement>(null);
-  useNaturalMotion(petals, true, false, "welcome");
+  // Home inherits colors, not the workspace's preset objects or composition.
+  const showFlakes = true;
+  useNaturalMotion(petals, showFlakes, false, "welcome");
   useEffect(() => {
     const sync = () => {
       if (dialog.current) dialog.current.dataset.hidden = String(document.hidden);
@@ -99,6 +103,7 @@ export function WelcomeScene({
       ref={dialog}
       className="welcome-scene"
       data-leaving={leaving}
+      data-themed={themed}
       aria-labelledby="welcome-heading"
       aria-describedby="welcome-note"
       onCancel={(e) => {
@@ -106,23 +111,27 @@ export function WelcomeScene({
         (onEscape ?? onEnter)();
       }}
     >
+      {/* Home shows the selected colors statically (--normal-background); the
+          covered workspace motion producers stay suspended, never duplicated. */}
       {/* Translucent flakes share a wind field, never a looping CSS track. */}
-      <div ref={petals} className="welcome-petals" aria-hidden="true">
-        {Array.from({ length: 18 }, (_, i) => (
-          <i
-            key={i}
-            style={
-              {
-                "--leaf-size": `${26 + windSeed(i) * 12}px`,
-              } as CSSProperties
-            }
-          >
-            {/* Confirmed original welcome family (5b5a747/f6fb7c5): one thin
+      {showFlakes && (
+        <div ref={petals} className="welcome-petals" aria-hidden="true">
+          {Array.from({ length: 18 }, (_, i) => (
+            <i
+              key={i}
+              style={
+                {
+                  "--leaf-size": `${26 + windSeed(i) * 12}px`,
+                } as CSSProperties
+              }
+            >
+              {/* Confirmed original welcome family (5b5a747/f6fb7c5): one thin
                 translucent CSS flake, not the rejected split/folded SVG. */}
-            <span className="welcome-flake" />
-          </i>
-        ))}
-      </div>
+              <span className="welcome-flake" />
+            </i>
+          ))}
+        </div>
+      )}
       <div className="welcome-copy">
         <p className="eyebrow">STUDY ROOM</p>
         <h1 id="welcome-heading">
