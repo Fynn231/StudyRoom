@@ -1,19 +1,9 @@
 import { useCopy } from "./lockInCopy.js";
 import { useEffect, useId, useState, type ReactNode } from "react";
 import { customGradient } from "./appearanceColors.js";
-
-export const PRESETS = [
-  { name: "Sage", colors: ["#f0f6e6", "#557b53"] },
-  { name: "Peach Glow", colors: ["#ffdfb6", "#bd665e"] },
-  { name: "Lavender Mist", colors: ["#e4d7f2", "#766192"] },
-  { name: "Ocean Haze", colors: ["#c4e5de", "#316d7b"] },
-  { name: "Forest Study", colors: ["#8ba884", "#243e36"] },
-  { name: "Rosewood", colors: ["#edc8b9", "#7e3e50"] },
-  { name: "Blue Hour", colors: ["#abbfce", "#293c60"] },
-  { name: "Juliette", colors: ["#ffe6a3", "#8faa78"] },
-  { name: "Moon Garden", colors: ["#b9c8da", "#283e50"] },
-  { name: "Autumn Letters", colors: ["#f3d5a3", "#925743"] },
-] as const;
+import { useOptionalAuth } from "./auth.js";
+import { PRESETS, useSavedAppearance } from "./appearancePreference.js";
+export { PRESETS } from "./appearancePreference.js";
 
 export type FlowerEffect =
   | "none"
@@ -45,19 +35,38 @@ export function Appearance({
   lockedPicker?: ReactNode;
 }) {
   const c = useCopy();
-  const [falling, setFalling] = useState(true);
-  const [motionOn, setMotionOn] = useState(false);
+  const auth = useOptionalAuth();
+  const account =
+    auth?.isAuthorized && auth.session && auth.config
+      ? {
+          owner: auth.session.user.id,
+          token: auth.session.access_token,
+          url: auth.config.url,
+          anonKey: auth.config.anonKey,
+        }
+      : null;
+  const { draft, edit, save, message, loading, saving, retryLoad } = useSavedAppearance(account);
+  const { falling, motionOn, selected, colors } = draft;
+  const setFalling = (value: boolean) => edit((p) => ({ ...p, falling: value }));
+  const setMotionOn = (value: boolean) => edit((p) => ({ ...p, motionOn: value }));
+  const setSelected = (value: string) => edit((p) => ({ ...p, selected: value }));
+  const setColors = (value: string[]) => edit((p) => ({ ...p, colors: value }));
 
   function clearEffects() {
     setFalling(false);
     onEffectChange("none");
   }
-  const [selected, setSelected] = useState("default");
-  const [colors, setColors] = useState(["#ffffff", "#80a879"]);
   useEffect(() => {
     onMotionChange?.(motionOn ? colors : null);
-  }, [motionOn, colors, onMotionChange]);
+    onChange(selected === "default" ? undefined : customGradient(colors[0], colors[1])!);
+    const theme = EFFECT_THEMES[selected];
+    onEffectChange(theme ? (falling ? theme.moving : theme.still) : "none");
+  }, [motionOn, colors, selected, falling, onMotionChange, onChange, onEffectChange]);
   const [text, setText] = useState(colors);
+  useEffect(() => {
+    setText(colors);
+    setErrors([false, false]);
+  }, [colors]);
   const [errors, setErrors] = useState([false, false]);
   const uid = useId();
 
@@ -85,8 +94,28 @@ export function Appearance({
 
       <div hidden={!!lockedPicker}>
         <p className="quiet-note">
-          Only your view, in Solo or Party. Stays in this tab until reload; never sent to the room.
+          Only your view, in Solo or Party. Unsaved changes stay in this tab; never sent to the
+          room.
+          {account
+            ? " Save explicitly to restore this appearance on your signed-in devices."
+            : " Sign in to save appearance to your account."}
         </p>
+        <div className="appearance-save">
+          <button
+            disabled={!account || loading || saving || errors.some(Boolean)}
+            onClick={() => void save()}
+          >
+            {saving ? "Saving appearance…" : "Save appearance to my account"}
+          </button>
+          {account && (
+            <button disabled={loading || saving} onClick={retryLoad}>
+              Reload saved appearance
+            </button>
+          )}
+          <p role="status" className="quiet-note">
+            {loading ? "Loading saved appearance…" : message}
+          </p>
+        </div>
         <div className="appearance-presets" role="group" aria-label="Color presets">
           {PRESETS.map((preset) => (
             <button

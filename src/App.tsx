@@ -1445,6 +1445,7 @@ function SessionApp({ endpoint, welcome = false }: { endpoint?: string; welcome?
         </div>
         {welcomeOpen && (
           <WelcomeScene
+            themed={background !== undefined}
             returning={welcomeReturning}
             canContinue={!!checkpoint || hasSavedPlan || !!draft}
             onContinue={() => {
