@@ -11,7 +11,8 @@ import { usePrivateStorage } from "./privateStorage.js";
 import { useEffect, useId, useRef, useState, type CSSProperties } from "react";
 import { flushSync } from "react-dom";
 import { io, type Socket } from "socket.io-client";
-import { useOptionalAuth } from "./auth";
+import { accountMode, useOptionalAuth } from "./auth";
+import { SignInPrompt } from "./SignInPrompt.js";
 import type { Reply, RoomState } from "./protocol.js";
 import { PrivateReview } from "./PrivateReview.js";
 import { QuickGuide } from "./QuickGuide.js";
@@ -312,7 +313,7 @@ function SessionApp({ endpoint, welcome = false }: { endpoint?: string; welcome?
     setIntentionError("");
     setSubmitted(draft.trim());
     navigate("plan");
-    if (auth?.config?.required) setPlanningRequest((n) => n + 1);
+    if (accountMode(auth) === "account") setPlanningRequest((n) => n + 1);
   }
 
   const [clockChoice, setClockChoice] = useState<"personal" | "room" | null>("personal");
@@ -781,9 +782,11 @@ function SessionApp({ endpoint, welcome = false }: { endpoint?: string; welcome?
               {!party
                 ? "Solo · private in this tab"
                 : connected
-                  ? auth?.config?.required
+                  ? accountMode(auth) === "account"
                     ? "Party connected · signed in"
-                    : "Party connected · local demo"
+                    : accountMode(auth) === "guest"
+                      ? "Party connected · guest"
+                      : "Party connected · local demo"
                   : "Disconnected · shared controls unavailable"}
             </span>
             <ProfileAccess>
@@ -848,9 +851,11 @@ function SessionApp({ endpoint, welcome = false }: { endpoint?: string; welcome?
               </div>
             </WorkspaceSection>
             <p className="demo-note">
-              {auth?.config?.required
+              {accountMode(auth) === "account"
                 ? "Signed in · Private device data is separated by account. Rooms reset on server restart."
-                : "Local demo · Room codes are not authentication. Don’t enter sensitive content. Rooms reset on server restart."}
+                : accountMode(auth) === "guest"
+                  ? "Guest · Your progress stays on this device. Sign in from Profile to keep it with an account. Rooms reset on server restart."
+                  : "Local demo · Room codes are not authentication. Don’t enter sensitive content. Rooms reset on server restart."}
             </p>
             <div className="session-tools">
               <WorkspaceSection active={view} view="together">
@@ -1212,9 +1217,9 @@ function SessionApp({ endpoint, welcome = false }: { endpoint?: string; welcome?
                       never restored automatically. A lock blocks new connections, including guests
                       rejoining after disconnect. Removal is not a ban; lock admission to prevent
                       re-entry.{" "}
-                      {auth?.config?.required
-                        ? "Host ownership belongs to the verified creator account, including after reconnect; it is never transferred automatically."
-                        : "Local demo: host permissions belong only to the original anonymous socket. Disconnecting or leaving loses those controls, with no promotion; create a new room if needed."}
+                      {accountMode(auth) === "local"
+                        ? "Local demo: host permissions belong only to the original anonymous socket. Disconnecting or leaving loses those controls, with no promotion; create a new room if needed."
+                        : "A signed-in host keeps ownership after reconnecting. A guest host’s controls belong to their original connection; disconnecting or leaving loses them, with no promotion. Ownership is never transferred automatically."}
                     </p>
                   </aside>
                 )}
@@ -1267,9 +1272,11 @@ function SessionApp({ endpoint, welcome = false }: { endpoint?: string; welcome?
                       placeholder={c("intentionPlaceholder", "For this session, I’ll…")}
                     />
                     <p className="quiet-note" id={`${uid}-intention-help`}>
-                      {auth?.config?.required
+                      {accountMode(auth) === "account"
                         ? "Plan session (or Enter) sends only this intention and focus length to free AI for a step-by-step plan. No notes are sent. Focus starts separately."
-                        : "Enter to open optional planning help · Shift+Enter for a new line. Focus starts only with Start focus."}
+                        : accountMode(auth) === "guest"
+                          ? "Enter to open planning help · Shift+Enter for a new line. Sign in from Profile for AI step-by-step plans. Focus starts only with Start focus."
+                          : "Enter to open optional planning help · Shift+Enter for a new line. Focus starts only with Start focus."}
                     </p>
                     {intentionError && (
                       <p className="error" role="alert" id={`${uid}-intention-error`}>
@@ -1333,11 +1340,17 @@ function SessionApp({ endpoint, welcome = false }: { endpoint?: string; welcome?
             <WorkspaceSection active={view} view="music">
               <details className="optional-panel spotify-listening-setup">
                 <summary>Your Spotify listening status</summary>
-                <SpotifyPresence
-                  target={
-                    room && connected ? { roomCode: room.code, participantId: selfId } : undefined
-                  }
-                />
+                {accountMode(auth) === "guest" ? (
+                  <SignInPrompt>
+                    Sign in to show friends in your room what you’re listening to on Spotify.
+                  </SignInPrompt>
+                ) : (
+                  <SpotifyPresence
+                    target={
+                      room && connected ? { roomCode: room.code, participantId: selfId } : undefined
+                    }
+                  />
+                )}
               </details>
             </WorkspaceSection>
             <WorkspaceSection
@@ -1439,8 +1452,12 @@ function SessionApp({ endpoint, welcome = false }: { endpoint?: string; welcome?
             </WorkspaceSection>
           </main>
           <footer>
-            {auth?.config?.required ? "Signed-in StudyRoom. " : "Local demo. "}Your own work, with
-            room for company. Optional Spotify playback contacts Spotify.
+            {accountMode(auth) === "account"
+              ? "Signed-in StudyRoom. "
+              : accountMode(auth) === "guest"
+                ? "Guest mode. "
+                : "Local demo. "}
+            Your own work, with room for company. Optional Spotify playback contacts Spotify.
           </footer>
         </div>
         {welcomeOpen && (

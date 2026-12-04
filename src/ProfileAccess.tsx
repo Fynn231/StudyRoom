@@ -1,14 +1,34 @@
 import { useId, useLayoutEffect, useRef, useState, type ReactNode } from "react";
-import { useOptionalAuth } from "./auth.js";
-import { useToolNavigation } from "./useToolNavigation.js";
+import { AccountSignIn } from "./AccountSignIn.js";
+import { useAccountMode } from "./auth.js";
 
+function focusAccountSection(panel: HTMLElement) {
+  const target =
+    panel.querySelector<HTMLElement>(".account-sign-in input[type=email]") ??
+    panel.querySelector<HTMLElement>(".account-sign-in button");
+  target?.focus({ preventScroll: true });
+  target?.scrollIntoView?.({ block: "nearest" });
+}
 // The existing editor stays mounted here: opening/closing never creates a draft owner.
 export function ProfileAccess({ children }: { children: ReactNode }) {
   const id = useId();
   const panel = useRef<HTMLDivElement>(null);
   const [open, setOpen] = useState(false);
-  const auth = useOptionalAuth();
-  const navigate = useToolNavigation();
+  const mode = useAccountMode();
+  const focusAccount = useRef(false);
+  useLayoutEffect(() => {
+    // "Sign in" prompts elsewhere open this panel on its account section.
+    const openAccount = () => {
+      const el = panel.current;
+      if (!el) return;
+      focusAccount.current = true;
+      if (typeof el.showPopover !== "function") return;
+      if (!el.matches(":popover-open")) el.showPopover();
+      else focusAccountSection(el);
+    };
+    window.addEventListener("studyroom:open-account", openAccount);
+    return () => window.removeEventListener("studyroom:open-account", openAccount);
+  }, []);
   useLayoutEffect(() => {
     const isolateEscape = (event: KeyboardEvent) => {
       // A nonmodal popover can stay open while focus moves back to its trigger.
@@ -21,6 +41,10 @@ export function ProfileAccess({ children }: { children: ReactNode }) {
   }, []);
   useLayoutEffect(() => {
     if (!open) return;
+    if (focusAccount.current && panel.current) {
+      focusAccountSection(panel.current);
+      return;
+    }
     const editor = panel.current?.querySelector<HTMLDetailsElement>(".study-profile");
     if (editor) editor.open = true;
     panel.current
@@ -55,6 +79,7 @@ export function ProfileAccess({ children }: { children: ReactNode }) {
         onToggle={(event) => {
           if (event.target !== event.currentTarget) return;
           setOpen(event.newState === "open");
+          if (event.newState === "closed") focusAccount.current = false;
           if (event.newState === "closed") {
             // Preserve the editor/draft, but let the next open refresh its progress.
             const editor = panel.current?.querySelector<HTMLDetailsElement>(".study-profile");
@@ -74,21 +99,13 @@ export function ProfileAccess({ children }: { children: ReactNode }) {
           </button>
         </div>
         <p className="quiet-note">
-          {auth?.config?.required
-            ? "Signed in · Your account and device profile stay private until you explicitly share."
-            : "Local demo · No account is signed in. This profile is private on this device."}
+          {mode === "account"
+            ? "Signed in · Your profile stays private until you explicitly share it."
+            : mode === "guest"
+              ? "Guest · Your profile and progress stay private on this device."
+              : "Local demo · No account is signed in. This profile is private on this device."}
         </p>
-        {auth?.config?.required && (
-          <button
-            type="button"
-            onClick={() => {
-              panel.current?.hidePopover();
-              navigate(".auth-status button");
-            }}
-          >
-            Account sign-out options
-          </button>
-        )}
+        <AccountSignIn />
         {children}
       </div>
     </>

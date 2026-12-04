@@ -333,13 +333,14 @@ export function createStudyServer(
   let activeConnections = 0,
     pendingConnections = 0;
   io.use(async (socket, next) => {
-    // Hosted mode requires a verified Supabase access token on the handshake;
-    // local sockets stay anonymous exactly as today.
+    // Hosted mode verifies a Supabase access token when one is offered; without
+    // one the socket joins as a guest (rate-limited by transport address).
+    // Local sockets stay anonymous exactly as today.
     if (activeConnections + pendingConnections >= maxConnections)
       return next(new Error("Connection capacity reached. Try again shortly."));
     const token = (socket.handshake.auth as { token?: string } | undefined)?.token;
-    if (hosted) {
-      if (!token) return next(new Error("Sign in required"));
+    if (hosted && !token) socket.data.guest = true;
+    else if (hosted && token) {
       pendingConnections++;
       try {
         socket.data.user = await authenticate(token, authConfig!);
@@ -417,7 +418,7 @@ export function createStudyServer(
     const hostId =
       [...room.people.keys()].find((id) => {
         const peer = io.sockets.sockets.get(id);
-        return (hosted ? peer?.data.user?.id : id) === room.owner;
+        return (peer ? identityOf(peer) : id) === room.owner;
       }) ?? null;
     for (const person of room.people.values())
       if (person.listening && clock() - person.listening.observedAt > 90000)
@@ -433,16 +434,22 @@ export function createStudyServer(
     };
   }
   const guards = new Map<string, SessionGuard>();
+  // Room ownership: a verified account keeps ownership across reconnects; guests
+  // and local sockets own by connection. Account ids are UUIDs, never socket ids.
+  function identityOf(peer: { id: string; data: { user?: { id: string } } }) {
+    return hosted && peer.data.user ? peer.data.user.id : peer.id;
+  }
   const broadcast = (room: Room) => {
     const state = snapshot(room);
     for (const id of room.people.keys()) {
-      if (!hosted || guards.get(id)?.canDeliver())
-        io.sockets.sockets.get(id)?.emit("room:state", state);
+      const peer = io.sockets.sockets.get(id);
+      if (!hosted || peer?.data.guest === true || guards.get(id)?.canDeliver())
+        peer?.emit("room:state", state);
     }
   };
   io.on("connection", (socket) => {
     activeConnections++;
-    if (hosted) {
+    if (hosted && !socket.data.guest) {
       const guard = createSocketSession(
         socket.data.token,
         authConfig!,
@@ -479,7 +486,7 @@ export function createStudyServer(
           sweep();
           throttle(rateKey(), event);
           if (!record(input)) throw new Error("Expected an object payload.");
-          if (hosted) {
+          if (hosted && !socket.data.guest) {
             await guards.get(socket.id)!.check();
             if (!socket.connected) throw Error("Session expired");
           }
@@ -498,7 +505,7 @@ export function createStudyServer(
       return room;
     }
     function isHost(room: Room) {
-      return room.owner === (hosted ? socket.data.user.id : socket.id);
+      return room.owner === identityOf(socket);
     }
     function hostRoom() {
       const room = current();
@@ -552,7 +559,7 @@ export function createStudyServer(
         code,
         people: new Map(),
         emptySince: clock(),
-        owner: hosted ? socket.data.user.id : socket.id,
+        owner: identityOf(socket),
         locked: false,
         timer: { durationMs: 1500000, remainingMs: 1500000, endsAt: null },
       };
@@ -583,7 +590,7 @@ export function createStudyServer(
       )
         throw new Error("Choose a current participant to remove.");
       const target = io.sockets.sockets.get(data.participantId);
-      if (!target || (hosted ? target.data.user.id : target.id) === room.owner)
+      if (!target || identityOf(target) === room.owner)
         throw new Error("The host cannot remove their own presence. Use Solo to leave.");
       room.people.delete(target.id);
       target.data.code = undefined;

@@ -3,7 +3,8 @@ import { editableRoadmap, applyRoadmapEdits, type Roadmap } from "./roadmap.js";
 import { PlanStepEditor, validPlanSteps } from "./PlanStepEditor.js";
 import { SaveStudyPlan } from "./StudyProgress.js";
 import { useCopy } from "./lockInCopy.js";
-import { useAuthFetch, useOptionalAuth } from "./auth.js";
+import { useAccountMode, useAuthFetch } from "./auth.js";
+import { SignInPrompt } from "./SignInPrompt.js";
 import { validateRequest, validatePlan, type IntentionContext } from "./aiStudy.js";
 
 type Assistance = IntentionContext["mode"];
@@ -81,9 +82,11 @@ export function SessionIntention({
 }) {
   const c = useCopy(),
     id = useId(),
-    auth = useOptionalAuth(),
+    accountKind = useAccountMode(),
     requestFetch = useAuthFetch();
-  const hosted = auth?.config?.required === true;
+  // Hosted AI needs an account; guests plan manually (no server calls).
+  const hosted = accountKind === "account";
+  const guest = accountKind === "guest";
   const [aiReady, setAiReady] = useState<boolean | null>(null);
   useEffect(() => {
     if (!hosted) return;
@@ -309,26 +312,35 @@ export function SessionIntention({
             selected for direct planning requests; uncheck it to build a generic manual structure
             instead.
           </p>
-          <label className="storage-option">
-            <input
-              type="checkbox"
-              checked={useAI}
-              onChange={(e) => {
-                cancel();
-                setUseAI(e.target.checked);
-              }}
-            />
-            {hosted ? "Use AI for planning choices" : "Use local AI for planning choices"}
-          </label>
-          <p className="quiet-note">
-            {hosted
-              ? aiReady
-                ? "Free AI is available. Plan session and AI planning choices send only the displayed intention, choice and duration to OpenRouter and its free model provider. Provider data policies apply. Nothing is sent while typing."
-                : aiReady === null
-                  ? "Checking free AI availability…"
-                  : "Free AI is not configured or unavailable. Your manual and pasted plans still work."
-              : "With AI selected, clicking a planning choice sends only the displayed intention, choice and focus duration through the operator-configured local bridge to its model provider. Provider data policies apply. No imported notes, music, room messages or pasted brief are sent. Typing, opening and selecting AI send nothing."}
-          </p>
+          {guest ? (
+            <SignInPrompt>
+              As a guest you can build Steps, Benchmarks or Time allocation by hand. Sign in for
+              free AI planning.
+            </SignInPrompt>
+          ) : (
+            <>
+              <label className="storage-option">
+                <input
+                  type="checkbox"
+                  checked={useAI}
+                  onChange={(e) => {
+                    cancel();
+                    setUseAI(e.target.checked);
+                  }}
+                />
+                {hosted ? "Use AI for planning choices" : "Use local AI for planning choices"}
+              </label>
+              <p className="quiet-note">
+                {hosted
+                  ? aiReady
+                    ? "Free AI is available. Plan session and AI planning choices send only the displayed intention, choice and duration to OpenRouter and its free model provider. Provider data policies apply. Nothing is sent while typing."
+                    : aiReady === null
+                      ? "Checking free AI availability…"
+                      : "Free AI is not configured or unavailable. Your manual and pasted plans still work."
+                  : "With AI selected, clicking a planning choice sends only the displayed intention, choice and focus duration through the operator-configured local bridge to its model provider. Provider data policies apply. No imported notes, music, room messages or pasted brief are sent. Typing, opening and selecting AI send nothing."}
+              </p>
+            </>
+          )}
           <div role="group" aria-label="Optional planning help" className="intention-actions">
             {(["Steps", "Benchmarks", "Time allocation"] as const).map((choice) => (
               <button
@@ -438,6 +450,7 @@ export function SessionIntention({
           </p>
           <button
             disabled={
+              guest ||
               (hosted && aiReady !== true) ||
               busy ||
               !refinement.trim() ||

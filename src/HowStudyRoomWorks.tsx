@@ -1,9 +1,9 @@
-import { useOptionalAuth } from "./auth.js";
+import { useAccountMode } from "./auth.js";
 import { useCopy } from "./lockInCopy.js";
 
 export function HowStudyRoomWorks() {
   const c = useCopy();
-  const hosted = useOptionalAuth()?.config?.required === true;
+  const hosted = useAccountMode() === "account";
   return (
     <details className="help-panel">
       <summary>{c("helpSummary", "How to use")}</summary>

@@ -1,8 +1,11 @@
+import { useAccountMode } from "../auth.js";
+import { SignInPrompt } from "../SignInPrompt.js";
 import { useHybridPlanner } from "./useHybridPlanner.js";
 import { PlanningForm } from "./PlanningForm.js";
 import { ScheduleReview } from "./ScheduleReview.js";
 export function HybridPlanner({ availableMinutes = 25 }: { availableMinutes?: number }) {
   const model = useHybridPlanner({ availableMinutes });
+  const guest = useAccountMode() === "guest";
   const {
     busy,
     loadAccount,
@@ -74,9 +77,16 @@ export function HybridPlanner({ availableMinutes = 25 }: { availableMinutes?: nu
         </section>
       )}
       <ScheduleReview model={model} />
-      <button disabled={busy} onClick={() => void loadAccount()}>
-        Load account schedules
-      </button>
+      {guest ? (
+        <SignInPrompt>
+          Your schedule works fully as a guest. Sign in to polish it with free AI or save it to an
+          account.
+        </SignInPrompt>
+      ) : (
+        <button disabled={busy} onClick={() => void loadAccount()}>
+          Load account schedules
+        </button>
+      )}
       {saved.map((p) => (
         <div key={p.id}>
           <button
