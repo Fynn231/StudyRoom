@@ -1,7 +1,7 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { flushSync } from "react-dom";
 import { inviteCode } from "./invite.js";
-import { useToolNavigation } from "./useToolNavigation.js";
+import { cancelToolNavigation, useToolNavigation } from "./useToolNavigation.js";
 
 export const workspaceViews = ["study", "plan", "music", "together", "progress", "guide"] as const;
 export type WorkspaceView = (typeof workspaceViews)[number];
@@ -33,27 +33,113 @@ export function workspaceURL(view: WorkspaceView) {
 export function useWorkspaceNavigation() {
   const [view, setView] = useState(() => resolveWorkspaceView(window.location.search));
   const openTool = useToolNavigation();
+  const epoch = useRef(0);
+  const transition = useRef<ViewTransition | null>(null);
+  const arrival = useRef<Animation | null>(null);
+  const releaseInput = useRef(() => {});
+  const settlePending = useRef<(() => void) | null>(null);
+  function cancelPageTransition() {
+    epoch.current++;
+    settlePending.current = null;
+    transition.current?.skipTransition();
+    transition.current = null;
+    arrival.current?.cancel();
+    arrival.current = null;
+    releaseInput.current();
+  }
+  useEffect(() => cancelPageTransition, []);
   function navigate(next: WorkspaceView, push = true) {
-    if (push && (next !== view || readWorkspaceView(window.location.search) !== next))
+    cancelToolNavigation();
+    cancelPageTransition();
+    const current = epoch.current;
+    // History already records an accepted destination before native updates
+    // commit. Compare its resolved route, not the potentially stale view state.
+    if (push && resolveWorkspaceView(window.location.search) !== next)
       window.history.pushState(null, "", workspaceURL(next));
-    flushSync(() => setView(next));
-    openTool(`[data-page-heading="${next}"]`);
+    // Page changes reset the viewport inside the snapshot update. Tool/guide
+    // reveals below deliberately keep their existing cancellable smooth scroll.
+    let focusAllowed = true;
+    const input = () => {
+      focusAllowed = false;
+    };
+    const events = [
+      "pointerdown",
+      "wheel",
+      "touchstart",
+      "keydown",
+      "focusin",
+      "visibilitychange",
+    ] as const;
+    events.forEach((event) => document.addEventListener(event, input, true));
+    const release = () =>
+      events.forEach((event) => document.removeEventListener(event, input, true));
+    releaseInput.current = release;
+    const apply = () => {
+      if (current !== epoch.current) return;
+      settlePending.current = null;
+      flushSync(() => setView(next));
+      window.scrollTo?.({ top: 0, left: 0, behavior: "instant" });
+      if (focusAllowed) openTool(`[data-page-heading="${next}"]`, { scroll: false, reveal: false });
+      release();
+    };
+    // Dismissal accepts the destination already written to history, but must
+    // commit it before choosing a visible return-focus target. Skipping a
+    // native transition alone does not prevent its deferred update callback.
+    settlePending.current = () => {
+      focusAllowed = false;
+      apply();
+      cancelPageTransition();
+    };
+    const animate =
+      !document.hidden && !window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    if (
+      animate &&
+      document.startViewTransition &&
+      window.CSS?.supports("selector(:active-view-transition-type(workspace))")
+    ) {
+      try {
+        const active = document.startViewTransition({ update: apply, types: ["workspace"] });
+        transition.current = active;
+        void active.ready.catch(() => {});
+        void active.finished
+          .finally(() => {
+            if (transition.current === active) transition.current = null;
+            release();
+          })
+          .catch(() => {});
+        return;
+      } catch {
+        /* Older implementations retain the immediate, no-scroll fallback. */
+      }
+    }
+    apply();
+    if (animate) {
+      arrival.current =
+        document
+          .getElementById("main")
+          ?.animate?.([{ opacity: 0 }, { opacity: 1 }], { duration: 240, easing: "ease-out" }) ??
+        null;
+    }
   }
   useEffect(() => {
+    const settle = () => settlePending.current?.();
     const pop = () => navigate(resolveWorkspaceView(window.location.search), false);
     const reveal = (event: Event) => {
       const target = document.querySelector<HTMLElement>((event as CustomEvent<string>).detail);
       const next = target?.closest<HTMLElement>("[data-workspace-view]")?.dataset.workspaceView;
       if (next && workspaceViews.includes(next as WorkspaceView)) {
+        cancelPageTransition();
         if (readWorkspaceView(window.location.search) !== next)
           window.history.pushState(null, "", workspaceURL(next as WorkspaceView));
         flushSync(() => setView(next as WorkspaceView));
       }
     };
     window.addEventListener("popstate", pop);
+    window.addEventListener("studyroom:settle-page-navigation", settle);
     window.addEventListener("studyroom:reveal-tool", reveal);
     return () => {
       window.removeEventListener("popstate", pop);
+      window.removeEventListener("studyroom:settle-page-navigation", settle);
       window.removeEventListener("studyroom:reveal-tool", reveal);
     };
   }, [view]);

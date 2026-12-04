@@ -41,6 +41,45 @@
 .workspace-section[hidden] {
   display: none !important;
 }
+/* Page snapshots only crossfade: never interpolate document height/position.
+   Mode transitions keep their separate root/focus-space choreography. */
+:root:active-view-transition-type(workspace) #main {
+  view-transition-name: workspace-page;
+}
+:root:active-view-transition-type(workspace) .focus-surface {
+  view-transition-name: none;
+}
+:root:active-view-transition-type(workspace)::view-transition-group(*) {
+  animation: none;
+}
+:root:active-view-transition-type(workspace)::view-transition-old(root) {
+  animation: none;
+  opacity: 0;
+}
+:root:active-view-transition-type(workspace)::view-transition-new(root) {
+  animation: none;
+}
+:root:active-view-transition-type(workspace)::view-transition-old(workspace-page) {
+  animation: workspace-depart 240ms ease-out both;
+  mix-blend-mode: normal;
+}
+:root:active-view-transition-type(workspace)::view-transition-new(workspace-page) {
+  animation: workspace-arrive 240ms ease-out both;
+  mix-blend-mode: normal;
+}
+@keyframes workspace-depart {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes workspace-arrive {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
 .feature-page-intro {
   max-width: 760px;
   margin: 0 0 28px;

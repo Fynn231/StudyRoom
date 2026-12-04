@@ -30,8 +30,9 @@ for (const destination of ["workspace", "history"] as const) {
     window.cancelAnimationFrame = (id) => {
       frames.delete(id);
     };
-    window.scrollTo = () => {
-      scrolls.push("stop");
+    Object.defineProperty(window, "scrollY", { value: 320, configurable: true });
+    window.scrollTo = (options) => {
+      scrolls.push(typeof options === "object" && options.top === 0 ? "reset" : "stop");
     };
     window.HTMLElement.prototype.scrollIntoView = function () {
       scrolls.push(this.id);
@@ -88,8 +89,8 @@ for (const destination of ["workspace", "history"] as const) {
     assert.equal(document.activeElement, document.getElementById(target));
     assert.deepEqual(
       scrolls,
-      ["profile", "stop", target, "stop"],
-      "old scroll cancellation precedes the new scroll, never interrupts it",
+      ["profile", "stop", "reset"],
+      "old smooth-scroll cancellation precedes the atomic page reset; pages never scroll to headings",
     );
     assert.equal(frames.size, 0);
   });

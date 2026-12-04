@@ -2,9 +2,10 @@ import { useEffect, useRef } from "react";
 
 // All mounted callers share one in-flight destination.
 let cancelActiveNavigation: (() => void) | undefined;
-function cancelNavigation() {
+export function cancelToolNavigation() {
   cancelActiveNavigation?.();
 }
+const cancelNavigation = cancelToolNavigation;
 
 // History cancels in capture phase, before a workspace owner schedules its destination.
 export function useToolNavigation() {
@@ -16,10 +17,11 @@ export function useToolNavigation() {
       cleanup.current();
     };
   }, []);
-  return (selector: string) => {
+  return (selector: string, options: { scroll?: boolean; reveal?: boolean } = {}) => {
     cancelNavigation();
     cleanup.current();
-    window.dispatchEvent(new window.CustomEvent("studyroom:reveal-tool", { detail: selector }));
+    if (options.reveal !== false)
+      window.dispatchEvent(new window.CustomEvent("studyroom:reveal-tool", { detail: selector }));
     const target = document.querySelector<HTMLElement>(selector);
     if (!target) return;
     const ancestors: HTMLDetailsElement[] = [];
@@ -65,6 +67,10 @@ export function useToolNavigation() {
       focus.focus({ preventScroll: true });
       if (focus.dataset.guideActivate === "true") focus.click();
     };
+    if (options.scroll === false) {
+      finish();
+      return;
+    }
     if (
       window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ||
       !window.requestAnimationFrame

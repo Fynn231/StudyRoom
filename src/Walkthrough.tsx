@@ -40,6 +40,7 @@ export function Walkthrough({ navigate }: { navigate: (view: WorkspaceView) => v
     flushSync(() => setStep(null));
     if (finish) navigate("study");
     else {
+      window.dispatchEvent(new window.Event("studyroom:settle-page-navigation"));
       const target = returnFocus.current;
       if (target?.isConnected && !target.closest("[hidden],[inert]")) target.focus();
       else {
