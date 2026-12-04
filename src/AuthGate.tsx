@@ -1,7 +1,7 @@
 import { useEffect, useState, type ReactNode } from "react";
-import { authFetch, sessionIdentity, useAuth } from "./auth.js";
+import { authFetch, requestSignIn, sessionIdentity, useAuth } from "./auth.js";
 function LiveSessionGate({ children }: { children: ReactNode }) {
-  const { session } = useAuth();
+  const { session, signOut } = useAuth();
   const [state, setState] = useState<"checking" | "live" | "blocked">("checking");
   const [retry, setRetry] = useState(0);
   useEffect(() => {
@@ -34,10 +34,10 @@ function LiveSessionGate({ children }: { children: ReactNode }) {
   if (state === "checking") return <p role="status">Checking your sign-in session…</p>;
   if (state === "blocked")
     return (
-      <section>
+      <section className="auth-panel">
         <p role="alert">
-          Session expired or its check is unavailable. Sign in again. If this persists, the operator
-          must install the Study Room session checker in Supabase.
+          Your sign-in session expired or couldn’t be checked. Retry, or continue as a guest and
+          sign in again from Profile.
         </p>
         <button
           onClick={() => {
@@ -47,88 +47,56 @@ function LiveSessionGate({ children }: { children: ReactNode }) {
         >
           Retry session check
         </button>
+        <button onClick={() => void signOut().catch(() => {})}>Continue as guest</button>
       </section>
     );
   return <>{children}</>;
 }
+/** A failed or expired sign-in must be visible, not hidden in the closed Profile panel. */
+function GuestAuthNotice({ message }: { message: string }) {
+  const [dismissed, setDismissed] = useState(false);
+  if (dismissed) return null;
+  return (
+    <div className="guest-auth-notice" role="alert">
+      <p>{message} You’re continuing as a guest; your progress stays on this device.</p>
+      <div>
+        <button type="button" onClick={requestSignIn}>
+          Sign in again
+        </button>
+        <button type="button" onClick={() => setDismissed(true)}>
+          Dismiss
+        </button>
+      </div>
+    </div>
+  );
+}
 export function AuthGate({ children }: { children?: ReactNode }) {
-  const { config, session, error, loading, signInWithEmail, signInWithGoogle, signOut } = useAuth();
-  const [message, setMessage] = useState(""),
-    [busy, setBusy] = useState(false);
-  useEffect(() => {
-    if (session) setMessage("");
-  }, [session]);
-  async function run(action: () => Promise<void>, success = "") {
-    setBusy(true);
-    setMessage("");
-    try {
-      await action();
-      setMessage(success);
-    } catch (e) {
-      setMessage(e instanceof Error ? e.message : "Sign-in failed or link expired. Try again.");
-    } finally {
-      setBusy(false);
-    }
-  }
+  const { config, session, error, loading } = useAuth();
   if (loading)
     return (
       <section className="auth-panel">
         <p className="eyebrow">STUDY ROOM</p>
         <h1>A little space to begin.</h1>
-        <p role="status">Loading sign-in configuration…</p>
+        <p role="status">Loading Study Room…</p>
       </section>
     );
   if (!config)
     return (
       <section className="auth-panel">
         <h1>Let’s try again.</h1>
-        <p role="alert">{error || "Sign-in configuration unavailable. Reload to retry."}</p>
+        <p role="alert">{error || "Study Room configuration unavailable. Reload to retry."}</p>
         <button onClick={() => window.location.reload()}>Reload Study Room</button>
       </section>
     );
+  // Signing in is optional: guests use everything that runs in the browser.
+  // A signed-in session must still be live before account-scoped data shows.
   if (!config.required) return <>{children}</>;
-  if (session)
+  if (!session)
     return (
       <>
-        <div className="auth-status">
-          <button disabled={busy} onClick={() => void run(signOut)}>
-            Sign out
-          </button>
-          {(message || error) && <p role="alert">{message || error}</p>}
-        </div>
-        <LiveSessionGate key={sessionIdentity(session)}>{children}</LiveSessionGate>
+        {error && <GuestAuthNotice message={error} />}
+        {children}
       </>
     );
-  return (
-    <section className="auth-panel">
-      <p className="eyebrow">YOUR QUIET CORNER</p>
-      <h1>Sign in to Study Room</h1>
-      <p>Use a magic link in this browser or continue with Google.</p>
-      {error && <p role="alert">{error}</p>}
-      <form
-        onSubmit={(e) => {
-          e.preventDefault();
-          const email = (e.currentTarget.elements.namedItem("email") as HTMLInputElement).value;
-          void run(
-            () => signInWithEmail(email),
-            "Check your email. Open the link in this browser.",
-          );
-        }}
-      >
-        <label>
-          Email <input name="email" type="email" required autoComplete="email" />
-        </label>
-        <button disabled={busy}>Send magic link</button>
-      </form>
-      <button disabled={busy} onClick={() => void run(signInWithGoogle)}>
-        Continue with Google
-      </button>
-      {error?.includes("sign-out failed") && (
-        <button disabled={busy} onClick={() => void run(signOut)}>
-          Retry sign-out
-        </button>
-      )}
-      {message && <p role="status">{message}</p>}
-    </section>
-  );
+  return <LiveSessionGate key={sessionIdentity(session)}>{children}</LiveSessionGate>;
 }

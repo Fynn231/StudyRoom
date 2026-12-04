@@ -340,6 +340,24 @@ export function AuthProvider({
   );
 }
 export const useOptionalAuth = () => useContext(AuthContext);
+/**
+ * "local": loopback dev server, no accounts.
+ * "guest": hosted site, not signed in. Everything that runs in the browser works;
+ *          account-only server features (AI, Spotify, cloud saves) ask to sign in.
+ * "account": hosted site, signed in.
+ */
+export type AccountMode = "local" | "guest" | "account";
+export function accountMode(auth: AuthContextValue | null): AccountMode {
+  if (!auth?.config?.required) return "local";
+  return auth.session ? "account" : "guest";
+}
+export function useAccountMode(): AccountMode {
+  return accountMode(useContext(AuthContext));
+}
+/** Ask the Profile & account panel to open on its sign-in form. */
+export function requestSignIn() {
+  window.dispatchEvent(new window.Event("studyroom:open-account"));
+}
 export function useAuth(): AuthContextValue {
   const ctx = useContext(AuthContext);
   if (!ctx) throw Error("useAuth must be used within AuthProvider");

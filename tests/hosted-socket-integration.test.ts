@@ -42,7 +42,12 @@ test('real hosted sockets require authentic live sessions, permit room events, r
         socket.connect();
       });
     }
-    await assert.rejects(connect(), /Sign in required/);
+    // Guests may connect without a token; an offered token must still verify.
+    const anonymous = await connect();
+    const guestRoom = await anonymous.timeout(2500).emitWithAck('room:create', { name: 'Synthetic Guest' });
+    assert.equal(guestRoom.ok, true);
+    assert.equal(guestRoom.state.hostId, anonymous.id);
+    anonymous.disconnect();
     await assert.rejects(connect('malformed'), /Session expired/);
     await assert.rejects(connect(token('already-expired', -1)), /Session expired/);
     const peer = await connect(token('owner'));

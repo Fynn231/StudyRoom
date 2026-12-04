@@ -748,3 +748,91 @@ footer {
   padding: 0;
   accent-color: var(--accent);
 }
+
+/* Optional accounts: guests use the full workspace; sign-in lives in Profile. */
+.link-button {
+  min-height: 44px;
+  padding: 0 4px;
+  border: 0;
+  background: none;
+  color: var(--green);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.sign-in-prompt {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+}
+.account-sign-in {
+  margin: 16px 0 0;
+  padding: 16px 0 0;
+  border-top: 1px solid var(--line);
+  display: grid;
+  gap: 10px;
+}
+.account-sign-in h3 {
+  margin: 0;
+  font-size: 1.05rem;
+}
+.account-sign-in form {
+  display: grid;
+  gap: 8px;
+}
+.account-sign-in label {
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+.guest-import {
+  position: fixed;
+  z-index: 40;
+  right: max(16px, env(safe-area-inset-right));
+  bottom: max(16px, env(safe-area-inset-bottom));
+  width: min(420px, calc(100vw - 32px));
+  padding: 20px 22px;
+  color: var(--ink);
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  box-shadow: 0 16px 60px #10281c40;
+}
+.guest-import h2 {
+  margin: 0 0 6px;
+  font-size: 1.1rem;
+}
+.guest-import p {
+  margin: 0 0 12px;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+.guest-import-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.guest-auth-notice {
+  position: fixed;
+  z-index: 40;
+  top: max(16px, env(safe-area-inset-top));
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(560px, calc(100vw - 32px));
+  padding: 14px 18px;
+  color: var(--ink);
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  box-shadow: 0 16px 60px #10281c40;
+}
+.guest-auth-notice p {
+  margin: 0 0 10px;
+  font-size: 0.9rem;
+}
+.guest-auth-notice div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}

@@ -12,7 +12,7 @@ const keys=generateKeyPairSync('ec',{namedCurve:'prime256v1'});const enc=(v:unkn
 function token(seconds=60){const raw=`${enc({alg:'ES256',kid:'network'})}.${enc({sub:'one',session_id:'synthetic-session',aud:'authenticated',iss:config.SUPABASE_URL+'/auth/v1',exp:Math.floor(Date.now()/1000)+seconds})}`;return `${raw}.${sign('sha256',Buffer.from(raw),{key:keys.privateKey,dsaEncoding:'ieee-p1363'}).toString('base64url')}`;}
 // Listener tests require the parent's normal boundary. Do not bypass sandbox
 // EPERM. Provider responses below are synthetic, never real account evidence.
-test('synthetic hosted websocket handshake/event/idle lifetime accepts live sessions and rejects expiry, revocation, outage and hostile origins',{timeout:20000},async t=>{
+test('synthetic hosted websocket handshake/event/idle lifetime accepts guests and live sessions and rejects bad tokens, expiry, revocation, outage and hostile origins',{timeout:20000},async t=>{
  const saved=Object.keys(config).map(k=>process.env[k]);Object.assign(process.env,config);
  const original=globalThis.fetch;let live=true;let outage=false;
  globalThis.fetch=async input=>{
@@ -27,8 +27,12 @@ test('synthetic hosted websocket handshake/event/idle lifetime accepts live sess
   const s=io(url,{forceNew:true,reconnection:false,timeout:2000,transports:['websocket'],extraHeaders:{Host:'study.example',Origin:origin},auth:{token:value}});sockets.push(s);
   const accepted=await new Promise<boolean>(resolve=>{s.once('connect',()=>resolve(true));s.once('connect_error',()=>resolve(false));});return{s,accepted};
  };
- for(const value of [undefined,'malformed',token(-1)])assert.equal((await connect(value)).accepted,false);
+ // Signing in is optional: no token joins as a guest, but an offered token must verify.
+ for(const value of ['malformed',token(-1)])assert.equal((await connect(value)).accepted,false);
  assert.equal((await connect(token(),'https://hostile.example')).accepted,false);
+ assert.equal((await connect(undefined,'https://hostile.example')).accepted,false);
+ const guest=await connect(undefined);assert.equal(guest.accepted,true);
+ assert.equal((await guest.s.timeout(2000).emitWithAck('room:create',{name:'Synthetic Guest'})).ok,true);
  const good=await connect(token());assert.equal(good.accepted,true);
  assert.equal((await good.s.timeout(2000).emitWithAck('room:create',{name:'Synthetic'})).ok,true);
  live=false;const eventClosed=disconnected(good.s);good.s.emit('intention:share',{text:'must not publish'});await eventClosed;

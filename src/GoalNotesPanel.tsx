@@ -1,4 +1,6 @@
 import { HybridPlanner } from "./planning/HybridPlanner.js";
+import { useAccountMode } from "./auth.js";
+import { SignInPrompt } from "./SignInPrompt.js";
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { readGoalFiles, type GoalNote } from "./goalNotes.js";
 import { RoadmapPanel } from "./RoadmapPanel.js";
@@ -21,6 +23,7 @@ export function GoalNotes({
   const c = useCopy();
   const id = useId();
   const input = useRef<HTMLInputElement>(null);
+  const accountKind = useAccountMode();
   const [notes, setNotes] = useState<GoalNote[]>([]);
   const [error, setError] = useState("");
   const [reading, setReading] = useState(false);
@@ -124,7 +127,11 @@ export function GoalNotes({
         </p>
         {notes.length > 0 && (
           <>
-            <AiStudyPanel notes={notes} commitment={commitment} onChoose={onChoose} />
+            {accountKind === "guest" ? (
+              <SignInPrompt>Sign in to turn these notes into an AI study plan.</SignInPrompt>
+            ) : (
+              <AiStudyPanel notes={notes} commitment={commitment} onChoose={onChoose} />
+            )}
             <RoadmapPanel notes={notes} commitment={commitment} onChoose={onChoose} />
           </>
         )}

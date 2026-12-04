@@ -5,7 +5,7 @@ import {JSDOM} from 'jsdom';
 import {AuthProvider,createSupabaseClient} from '../src/auth.js';
 import {AuthGate} from '../src/AuthGate.js';
 
-test('PKCE has exactly one callback owner; malformed callback shows recoverable sign-in form',async t=>{
+test('PKCE has exactly one callback owner; malformed callback shows a visible notice and the guest workspace',async t=>{
  const dom=new JSDOM('<!doctype html><body></body>',{url:'https://study.example/auth/confirm?token_hash=synthetic&type=wrong'});
  Object.assign(globalThis,{window:dom.window,document:dom.window.document,HTMLElement:dom.window.HTMLElement,localStorage:dom.window.localStorage,IS_REACT_ACT_ENVIRONMENT:true});
  const original=globalThis.fetch;
@@ -16,14 +16,15 @@ test('PKCE has exactly one callback owner; malformed callback shows recoverable 
  const rtl=await import('@testing-library/react');t.after(()=>{rtl.cleanup();globalThis.fetch=original;dom.window.close();});
  const view=rtl.render(<StrictMode><AuthProvider><AuthGate><p>PRIVATE CHILD</p></AuthGate></AuthProvider></StrictMode>);const q=rtl.within(view.container);
  await rtl.waitFor(()=>assert.match(view.container.textContent??'',/invalid|expired|malformed/i));
- assert.ok(q.getByRole('button',{name:'Send magic link'}));assert.equal(q.queryByText('PRIVATE CHILD'),null);
- assert.equal((q.getByRole('button',{name:'Send magic link'}) as HTMLButtonElement).disabled,false);
+ // Signing in is optional: a failed link is reported visibly and the guest keeps going.
+ assert.match(q.getByRole('alert').textContent??'',/continuing as a guest/);
+ assert.ok(q.getByRole('button',{name:'Sign in again'}));assert.ok(q.getByText('PRIVATE CHILD'));
  const sup=createSupabaseClient('https://another-synthetic.invalid','sb_publishable_synthetic');
  assert.equal((sup.auth as any).detectSessionInUrl,false,'manual code/token_hash handler owns callbacks');
  await sup.auth.dispose();
 });
 
-test('synthetic provider lifecycle submits signed-out actions, isolates account state and storage, refresh preserves draft, logout disposes sockets/private UI',async t=>{
+test('synthetic provider lifecycle: guests get the workspace, signed-out actions submit, accounts isolate state and storage, refresh preserves draft, logout returns to a fresh guest workspace',async t=>{
  const {AccountApp}=await import('../src/AccountApp.js');
  const dom=new JSDOM('<!doctype html><body></body>',{url:'https://study.example/'});
  Object.assign(globalThis,{window:dom.window,document:dom.window.document,HTMLElement:dom.window.HTMLElement,localStorage:dom.window.localStorage,sessionStorage:dom.window.sessionStorage,IS_REACT_ACT_ENVIRONMENT:true});
@@ -46,12 +47,14 @@ test('synthetic provider lifecycle submits signed-out actions, isolates account 
  const rtl=await import('@testing-library/react');t.after(()=>{rtl.cleanup();globalThis.fetch=original;dom.window.close();});
  dom.window.localStorage.setItem('studyroom.focusSetup.v1','confirmed');
  const view=rtl.render(<StrictMode><AuthProvider clientFactory={factory}><AuthGate><AccountApp/></AuthGate></AuthProvider></StrictMode>);const q=rtl.within(view.container);
- await rtl.waitFor(()=>assert.ok(q.getByRole('button',{name:'Send magic link'})));
- const email=q.getByLabelText('Email') as HTMLInputElement;
+ // Guests reach the workspace; sign-in lives (closed) in the Profile & account panel.
+ await rtl.waitFor(()=>{const entry=q.queryByRole('button',{name:/^Continue (?:to Study Room|last session)$/});if(entry)rtl.fireEvent.click(entry);assert.ok(q.getByLabelText('Your session intention'));});
+ assert.ok(q.getByRole('button',{name:'Send magic link',hidden:true}));
+ const email=q.getByLabelText('Email',{selector:'input'}) as HTMLInputElement;
  // Native setter is needed because RTL was first imported against another JSDOM.
  const setter=Object.getOwnPropertyDescriptor(dom.window.HTMLInputElement.prototype,'value')!.set!;setter.call(email,'synthetic@example.invalid');
  rtl.fireEvent.submit(email.closest('form')!);await rtl.waitFor(()=>assert.equal(emails,1));
- rtl.fireEvent.click(q.getByRole('button',{name:'Continue with Google'}));await rtl.waitFor(()=>assert.equal(google,1));
+ rtl.fireEvent.click(q.getByRole('button',{name:'Continue with Google',hidden:true}));await rtl.waitFor(()=>assert.equal(google,1));
  const makeSession=(id:string,refresh=0)=>({user:{id,email:'synthetic@example.invalid',user_metadata:{}},access_token:`e30.${Buffer.from(JSON.stringify({session_id:'session-'+id,refresh})).toString('base64url')}.synthetic`,expires_at:Math.floor(Date.now()/1000)+60});
  const change=async(id:string,refresh=0)=>{session=makeSession(id,refresh);await rtl.act(async()=>notify('SIGNED_IN',session));await rtl.waitFor(()=>{const entry=q.queryByRole('button',{name:/^Continue (?:to Study Room|last session)$/});if(entry)rtl.fireEvent.click(entry);assert.ok(q.getByLabelText('Your session intention'));});};
  session={...makeSession('expired'),expires_at:Math.floor(Date.now()/1000)-1};
@@ -70,7 +73,10 @@ test('synthetic provider lifecycle submits signed-out actions, isolates account 
  await change('A',1);assert.equal(q.getByLabelText('Your session intention'),draft,'refresh retains the mounted private workspace');assert.equal((draft as HTMLTextAreaElement).value,'PRIVATE A','refresh preserves unsaved input');
  await change('B');assert.equal((q.getByLabelText('Your session intention') as HTMLTextAreaElement).value,'');assert.equal((view.container.querySelector('.focus-setup input') as HTMLInputElement).checked,false);
  await change('A');assert.equal((q.getByLabelText('Your session intention') as HTMLTextAreaElement).value,'');assert.equal((view.container.querySelector('.focus-setup input') as HTMLInputElement).checked,false,'returning to an account must not restore an old OS self-report');
- rtl.fireEvent.click(q.getByRole('button',{name:'Sign out'}));await rtl.waitFor(()=>assert.ok(q.getByRole('button',{name:'Send magic link'})));assert.equal(signouts,1);assert.equal(q.queryByLabelText('Your session intention'),null);
+ rtl.fireEvent.click(q.getByRole('button',{name:'Sign out',hidden:true}));await rtl.waitFor(()=>assert.ok(q.getByRole('button',{name:'Send magic link',hidden:true})));assert.equal(signouts,1);
+ // Signing out returns to a fresh guest workspace, never account A's private draft.
+ await rtl.waitFor(()=>{const entry=q.queryByRole('button',{name:/^Continue (?:to Study Room|last session)$/});if(entry)rtl.fireEvent.click(entry);assert.ok(q.getByLabelText('Your session intention'));});
+ assert.equal((q.getByLabelText('Your session intention') as HTMLTextAreaElement).value,'');assert.equal(view.container.textContent?.includes('PRIVATE A'),false);
  assert.equal(dom.window.localStorage.getItem('studyroom.focusSetup.v1'),'confirmed','unrelated legacy work is preserved');
  view.unmount();assert.equal(created,1,'StrictMode cancellation creates only one active client');assert.equal(disposed,1);assert.equal(unsubscribed,1);
 });

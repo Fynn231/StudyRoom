@@ -1,4 +1,6 @@
 import { holdSelectedProvider } from "./audioArbitration.js";
+import { useAccountMode } from "./auth.js";
+import { SignInPrompt } from "./SignInPrompt.js";
 import { usePrivateStorage } from "./privateStorage.js";
 import { useEffect, useId, useRef, useState } from "react";
 import { ConnectedMusic } from "./ConnectedMusic.js";
@@ -60,6 +62,7 @@ export function Music({
   const storage = usePrivateStorage();
   const c = useCopy();
   const uid = useId();
+  const accountKind = useAccountMode();
   const panel = useRef<HTMLDetailsElement>(null);
   const [prefs, setPrefs] = useState<MusicPrefs>(() => load(storage));
   const [draft, setDraft] = useState("");
@@ -144,7 +147,13 @@ export function Music({
           </label>
         ))}
       </div>
-      {provider !== "silent" && (
+      {provider !== "silent" && accountKind === "guest" && (
+        <SignInPrompt>
+          Paste a Spotify or Apple Music link above to play it here as a guest. Sign in to connect
+          your account for full playback controls.
+        </SignInPrompt>
+      )}
+      {provider !== "silent" && accountKind !== "guest" && (
         <ConnectedMusic
           key={provider}
           provider={provider}
