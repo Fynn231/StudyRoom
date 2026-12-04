@@ -2,18 +2,28 @@ import type { ListeningTrack } from "../src/protocol.js";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { authenticate, type AuthConfig, type VerifiedUser } from "./auth.js";
 import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
+import type { createMusicGrantStore, MusicGrantState } from "./musicGrantStore";
+import type { createRememberedSpotify } from "./rememberedSpotify";
 
 type Config = { clientId?: string; origin?: string };
 type Identity = { user: VerifiedUser; token: string };
 type Owner = { subject: string; sessionId: string; accessToken: string };
+type PendingConsent = {
+  owner?: Owner;
+  until: number;
+  state: string;
+  verifier: string;
+  used?: boolean;
+  scope: string;
+  remembered?: { appUntil: number; intentId?: string };
+};
 type Session = {
   owner?: Owner;
   until: number;
-  state?: string;
-  verifier?: string;
-  used?: boolean;
   token?: string;
   scope?: string;
+  // One pending consent per cookie, never a chain of replaced sessions.
+  pending?: PendingConsent;
   listening?: {
     epoch: number;
     legacyAllowed: boolean;
@@ -75,6 +85,10 @@ export function createMusicHandler(
     fetch?: typeof fetch;
     now?: () => number;
     auth?: AuthConfig;
+    remembered?: {
+      store: ReturnType<typeof createMusicGrantStore>;
+      broker: ReturnType<typeof createRememberedSpotify>;
+    };
     onListening?: (
       owner: Owner,
       track: ListeningTrack | null,
@@ -85,6 +99,7 @@ export function createMusicHandler(
   const upstream = deps.fetch ?? fetch;
   const now = deps.now ?? Date.now;
   const sessions = new Map<string, Session>();
+  let closed = false;
   const ready = configured(config, deps.auth);
   const redirect = `${config.origin}/api/music/spotify/callback`;
   function put(session: Session) {
@@ -109,7 +124,18 @@ export function createMusicHandler(
     try {
       const url = new URL(req.url ?? "/", "http://127.0.0.1");
       const path = url.pathname;
-      for (const [key, session] of sessions) if (session.until <= now()) sessions.delete(key);
+      for (const [key, current] of sessions) {
+        if (current.pending && current.pending.until <= now()) current.pending = undefined;
+        if (current.until <= now()) {
+          if (current.pending)
+            sessions.set(key, {
+              owner: current.owner,
+              until: current.pending.until,
+              pending: current.pending,
+            });
+          else sessions.delete(key);
+        }
+      }
       const matches = (req.headers.cookie ?? "")
         .split(";")
         .map((s) => s.trim())
@@ -162,9 +188,65 @@ export function createMusicHandler(
         }
       }
       if (path === "/api/music/status" && req.method === "GET") {
+        // Read-only candidate status, not provider acceptance or sharing consent.
+        // No request parameter can select the credential owner.
+        if (deps.auth && identity!.user.expiresAt <= now()) {
+          send(401, { error: "Original sign-in session expired. Sign in again." });
+          return;
+        }
+        const rememberAvailable = !!(ready && deps.auth && identity && deps.remembered);
+        let rememberedState: MusicGrantState | undefined;
+        if (rememberAvailable) {
+          try {
+            rememberedState = await deps.remembered!.store.readState(identity!.user.id);
+            if (
+              !rememberedState ||
+              typeof rememberedState.remembered !== "boolean" ||
+              typeof rememberedState.connected !== "boolean" ||
+              typeof rememberedState.refreshBlocked !== "boolean" ||
+              (!rememberedState.remembered && rememberedState.connected) ||
+              (rememberedState.remembered &&
+                (typeof rememberedState.authorizationExpiresAt !== "string" ||
+                  !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,6})?(?:Z|[+-]\d{2}:\d{2})$/.test(
+                    rememberedState.authorizationExpiresAt,
+                  ) ||
+                  !Number.isFinite(Date.parse(rememberedState.authorizationExpiresAt))))
+            )
+              rememberedState = undefined;
+          } catch {
+            // Optional metadata failure is unknown presence, not deletion or token failure.
+            rememberedState = undefined;
+          }
+          if (identity!.user.expiresAt <= now()) {
+            send(401, { error: "Original sign-in session expired. Sign in again." });
+            return;
+          }
+        }
+        // Optional metadata I/O cannot extend or resurrect the captured transient session.
+        if (session && (sessions.get(id) !== session || session.until <= now()))
+          session = undefined;
         send(200, {
           spotify: {
             ready,
+            ...(rememberAvailable
+              ? {
+                  rememberAvailable: true,
+                  remembered: rememberedState?.remembered ?? null,
+                  rememberState: !rememberedState
+                    ? "unavailable"
+                    : !rememberedState.remembered
+                      ? "none"
+                      : !rememberedState.connected ||
+                          Date.parse(rememberedState.authorizationExpiresAt!) <= now()
+                        ? "expired"
+                        : rememberedState.refreshBlocked
+                          ? "blocked"
+                          : "stored",
+                  authorizationExpiresAt: rememberedState?.remembered
+                    ? rememberedState.authorizationExpiresAt
+                    : null,
+                }
+              : {}),
             authorized: !!session?.token,
             blocker: ready
               ? null
@@ -192,26 +274,57 @@ export function createMusicHandler(
         return;
       }
       if (path === "/api/music/spotify/begin" && req.method === "POST") {
-        if (sessions.size >= 128) {
+        const signals = url.searchParams.getAll("remember");
+        const purposes = url.searchParams.getAll("purpose");
+        const remember = signals.length === 1 && signals[0] === "1";
+        if (signals.length && (!remember || purposes.length !== 1 || purposes[0] !== "listening")) {
+          send(400, { error: "Use exact listening purpose and remember=1." });
+          return;
+        }
+        if (remember && (!deps.auth || !identity || !deps.remembered || closed)) {
+          send(503, { error: "Remembered connection intents are unavailable." });
+          return;
+        }
+        if (remember && identity!.user.expiresAt <= now()) {
+          send(401, { error: "Original sign-in session expired." });
+          return;
+        }
+        const occupied = [...sessions.values()].reduce(
+          (count, current) => count + (current.token && current.pending ? 2 : 1),
+          0,
+        );
+        // A retained active credential and its pending replacement both count.
+        const additional = !session || (session.token && !session.pending) ? 1 : 0;
+        if (occupied + additional > 128) {
           send(429, { error: "Too many music sessions; retry after expiry." });
           return;
         }
-        if (id && session) sessions.delete(id);
+        // Reconnect revokes room disclosure, not private listening/playback access.
+        if (session?.listening) {
+          session.listening.epoch++;
+          session.listening.legacyAllowed = false;
+          session.listening.active = undefined;
+          if (session.owner) deps.onListening?.(session.owner, null);
+        }
+        // Keep the active credential and its original deadline while consent is reviewed.
         const state = randomBytes(32).toString("base64url");
         const verifier = randomBytes(64).toString("base64url");
         // Adding listening/playback keeps permissions the user already connected;
         // the new OAuth page still asks them to review any additional access.
         const existingScopes = session?.token ? (session.scope ?? scopes) : "";
         const listening = url.searchParams.get("purpose") === "listening";
-        const requestedScopes = listening
-          ? existingScopes.split(" ").includes("streaming")
-            ? scopes + " user-read-currently-playing"
-            : "user-read-currently-playing"
-          : existingScopes.split(" ").includes("user-read-currently-playing")
-            ? scopes + " user-read-currently-playing"
-            : scopes;
-        const next = put({
+        const requestedScopes = remember
+          ? "user-read-currently-playing"
+          : listening
+            ? existingScopes.split(" ").includes("streaming")
+              ? scopes + " user-read-currently-playing"
+              : "user-read-currently-playing"
+            : existingScopes.split(" ").includes("user-read-currently-playing")
+              ? scopes + " user-read-currently-playing"
+              : scopes;
+        const pending: PendingConsent = {
           scope: requestedScopes,
+          ...(remember ? { remembered: { appUntil: identity!.user.expiresAt } } : {}),
           owner: identity
             ? {
                 subject: identity.user.id,
@@ -222,8 +335,63 @@ export function createMusicHandler(
           state,
           verifier,
           until: now() + 300_000,
-        });
-        setCookie(res, next, 300);
+        };
+        const next = session ? id : put({ owner: pending.owner, until: pending.until });
+        const current = sessions.get(next)!;
+        current.pending = pending;
+        if (!current.token) current.until = pending.until;
+        if (pending.remembered) {
+          const valid = () =>
+            !closed &&
+            sessions.get(next)?.pending === pending &&
+            pending.until > now() &&
+            pending.remembered!.appUntil > now() &&
+            identity!.user.id === pending.owner!.subject &&
+            identity!.user.sessionId === pending.owner!.sessionId;
+          const retire = () => {
+            const active = sessions.get(next);
+            if (active?.pending !== pending) return;
+            active.pending = undefined;
+            if (!active.token || active.until <= now()) sessions.delete(next);
+          };
+          try {
+            const owner = await authenticate(pending.owner!.accessToken, deps.auth!);
+            if (
+              !valid() ||
+              owner.id !== pending.owner!.subject ||
+              owner.sessionId !== pending.owner!.sessionId ||
+              owner.expiresAt <= now()
+            )
+              throw Error("Owner changed");
+            const intent = await deps.remembered!.store.beginConnection(pending.owner!.subject);
+            if (!valid() || owner.expiresAt <= now()) throw Error("Intent changed");
+            if (
+              !intent ||
+              typeof intent.intentId !== "string" ||
+              !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(
+                intent.intentId,
+              ) ||
+              typeof intent.expiresAt !== "string" ||
+              !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,6})?(?:Z|[+-]\d{2}:\d{2})$/.test(
+                intent.expiresAt,
+              ) ||
+              !Number.isFinite(Date.parse(intent.expiresAt)) ||
+              Date.parse(intent.expiresAt) <= now()
+            )
+              throw Error("Invalid native intent");
+            pending.until = Math.min(pending.until, Date.parse(intent.expiresAt));
+            pending.remembered.intentId = intent.intentId;
+            if (!valid()) throw Error("Intent expired");
+          } catch {
+            // A lost begin reply has no exact cancellation capability. Native TTL bounds it.
+            retire();
+            send(503, {
+              error: "Remembered intent unavailable; pending metadata may expire later.",
+            });
+            return;
+          }
+        }
+        setCookie(res, next, Math.ceil((Math.max(current.until, pending.until) - now()) / 1000));
         const authorization = new URL("https://accounts.spotify.com/authorize");
         authorization.search = new URLSearchParams({
           response_type: "code",
@@ -238,35 +406,131 @@ export function createMusicHandler(
         return;
       }
       if (path === "/api/music/spotify/callback" && req.method === "GET") {
+        const container = session;
+        const pending = container?.pending;
+        const current = () =>
+          !!pending && sessions.get(id)?.pending === pending && pending.until > now();
+        const abandon = () => {
+          // Never let an old/foreign callback alter a newer cookie or consent.
+          if (!current()) return;
+          const active = sessions.get(id)!;
+          active.pending = undefined;
+          if (!active.token || active.until <= now()) {
+            sessions.delete(id);
+            setCookie(res, "", 0);
+          }
+        };
         const states = url.searchParams.getAll("state");
         const codes = url.searchParams.getAll("code");
+        if (pending?.remembered) {
+          const errors = url.searchParams.getAll("error");
+          const valid = () => !closed && current() && pending.remembered!.appUntil > now();
+          const denial =
+            codes.length === 0 &&
+            (errors.length === 0 || (errors.length === 1 && errors[0] === "access_denied"));
+          const successCode =
+            errors.length === 0 && codes.length === 1 && !!codes[0] && codes[0].length <= 2048;
+          if (
+            !valid() ||
+            pending.used ||
+            states.length !== 1 ||
+            !same(pending.state, states[0]) ||
+            !pending.remembered.intentId ||
+            (!denial && !successCode)
+          ) {
+            send(400, {
+              error: "Remembered intent invalid or expired; pending metadata may expire later.",
+            });
+            return;
+          }
+          pending.used = true;
+          let owner: VerifiedUser;
+          try {
+            owner = await authenticate(pending.owner!.accessToken, deps.auth!);
+            if (
+              !valid() ||
+              owner.id !== pending.owner!.subject ||
+              owner.sessionId !== pending.owner!.sessionId ||
+              owner.expiresAt <= now()
+            )
+              throw Error("Owner changed");
+          } catch {
+            // Expired/revoked app identity grants no native cleanup authority.
+            abandon();
+            send(401, {
+              error: "Original sign-in unavailable; pending metadata may expire later.",
+              rememberIntent: "unavailable",
+            });
+            return;
+          }
+          let acknowledged: unknown;
+          try {
+            acknowledged = await deps.remembered!.store.cancelConnection(
+              pending.owner!.subject,
+              pending.remembered.intentId,
+            );
+          } catch {
+            acknowledged = undefined;
+          }
+          if (!valid() || owner.expiresAt <= now()) {
+            send(409, {
+              error: "Intent changed or expired; cancellation acknowledgement unavailable.",
+              rememberIntent: "unavailable",
+            });
+            return;
+          }
+          abandon();
+          // This tracer never exchanges a success code or installs/restores credentials.
+          const cancellationMessage =
+            acknowledged === true
+              ? "Remembered intent cancelled. Existing active connection unchanged."
+              : acknowledged === false
+                ? "Remembered intent is no longer current. Existing active connection unchanged."
+                : "Remembered intent cancellation could not be confirmed; pending metadata may remain until expiry.";
+          send(successCode ? 501 : acknowledged === true || acknowledged === false ? 400 : 503, {
+            error:
+              (successCode ? "Remembered credential exchange is not enabled. " : "") +
+              cancellationMessage,
+            rememberIntent:
+              acknowledged === true
+                ? "cancelled"
+                : acknowledged === false
+                  ? "not-current"
+                  : "unavailable",
+          });
+          return;
+        }
         if (
-          !session?.state ||
-          session.used ||
+          !pending?.state ||
+          pending.used ||
           states.length !== 1 ||
-          !same(session.state, states[0]) ||
+          !same(pending.state, states[0]) ||
           codes.length !== 1 ||
           !codes[0] ||
           codes[0].length > 2048 ||
           url.searchParams.has("error")
         ) {
-          if (id) sessions.delete(id);
-          setCookie(res, "", 0);
+          if (pending && !pending.used && states.length === 1 && same(pending.state!, states[0]))
+            abandon();
           send(400, {
             error: "Authorization denied, expired or invalid. Return to StudyRoom and reconnect.",
           });
           return;
         }
-        session.used = true;
+        pending.used = true;
         if (deps.auth) {
           try {
-            if (!session.owner) throw Error("Missing owner");
-            const owner = await authenticate(session.owner.accessToken, deps.auth);
-            if (owner.id !== session.owner.subject || owner.sessionId !== session.owner.sessionId)
+            if (!pending.owner) throw Error("Missing owner");
+            const owner = await authenticate(pending.owner.accessToken, deps.auth);
+            if (
+              owner.id !== pending.owner.subject ||
+              owner.sessionId !== pending.owner.sessionId ||
+              owner.expiresAt <= now() ||
+              !current()
+            )
               throw Error("Owner changed");
           } catch {
-            sessions.delete(id);
-            setCookie(res, "", 0);
+            abandon();
             send(401, {
               error: "Original sign-in session expired or revoked. Sign in and reconnect music.",
             });
@@ -283,7 +547,7 @@ export function createMusicHandler(
             client_id: config.clientId!,
             code: codes[0],
             redirect_uri: redirect,
-            code_verifier: session.verifier!,
+            code_verifier: pending.verifier!,
           }).toString(),
         });
         const token = await response.json();
@@ -296,12 +560,10 @@ export function createMusicHandler(
           !Number.isInteger(token.expires_in) ||
           token.expires_in <= 0 ||
           typeof token.scope !== "string" ||
-          !(session.scope ?? scopes).split(" ").every((s) => token.scope.split(" ").includes(s)) ||
-          sessions.get(id) !== session ||
-          session.until <= now()
+          !(pending.scope ?? scopes).split(" ").every((s) => token.scope.split(" ").includes(s)) ||
+          !current()
         ) {
-          sessions.delete(id);
-          setCookie(res, "", 0);
+          abandon();
           send(401, {
             error:
               "Spotify authorization failed or required playback permission was not granted. Reconnect.",
@@ -310,21 +572,31 @@ export function createMusicHandler(
         }
         if (deps.auth) {
           try {
-            await authenticate(session.owner!.accessToken, deps.auth);
+            const owner = await authenticate(pending.owner!.accessToken, deps.auth);
+            if (
+              owner.id !== pending.owner!.subject ||
+              owner.sessionId !== pending.owner!.sessionId ||
+              owner.expiresAt <= now()
+            )
+              throw Error("Owner changed or expired");
           } catch {
-            sessions.delete(id);
-            setCookie(res, "", 0);
+            abandon();
             send(401, { error: "Original sign-in session is no longer active." });
             return;
           }
+        }
+        // The final live-auth await can cross disconnect, expiry or newer consent.
+        if (!current()) {
+          send(401, { error: "Music consent changed or expired. Reconnect." });
+          return;
         }
         sessions.delete(id);
         const lifetime = Math.min(token.expires_in, 3600);
         setCookie(
           res,
           put({
-            owner: session.owner ? { ...session.owner, accessToken: "" } : undefined,
-            scope: session.scope ?? scopes,
+            owner: pending.owner ? { ...pending.owner, accessToken: "" } : undefined,
+            scope: pending.scope ?? scopes,
             token: token.access_token,
             until: now() + lifetime * 1000,
           }),
@@ -422,6 +694,10 @@ export function createMusicHandler(
             send(200, { hidden: true });
             return;
           }
+          if (deps.auth && identity.user.expiresAt <= now()) {
+            send(401, { error: "Original sign-in session expired. Sign in again." });
+            return;
+          }
           if (consent.epoch !== publicationEpoch) {
             send(409, { error: "Sharing choice changed; choose Share again." });
             return;
@@ -448,16 +724,23 @@ export function createMusicHandler(
           }
           publicationEpoch = consent.epoch;
         }
+        const connectionIsCurrent = () =>
+          sessions.get(id) === activeSession &&
+          activeSession.until > now() &&
+          (!deps.auth || (!!identity && identity.user.expiresAt > now()));
         const canPublish = () =>
-          !share ||
-          (sessions.get(id) === activeSession &&
-            activeSession.until > now() &&
-            consent.epoch === publicationEpoch &&
-            (consentId
-              ? consent.active?.consentId === consentId && consent.active?.target === targetKey
-              : consent.legacyAllowed));
+          connectionIsCurrent() &&
+          (!share ||
+            (consent.epoch === publicationEpoch &&
+              (consentId
+                ? consent.active?.consentId === consentId && consent.active?.target === targetKey
+                : consent.legacyAllowed)));
         if (!(session.scope ?? scopes).split(" ").includes("user-read-currently-playing")) {
           send(403, { error: "Connect listening status and grant current-track permission." });
+          return;
+        }
+        if (!canPublish()) {
+          send(409, { error: "Sharing stopped or the connection changed." });
           return;
         }
         const response = await upstream("https://api.spotify.com/v1/me/player/currently-playing", {
@@ -560,6 +843,15 @@ export function createMusicHandler(
           return;
         }
         const body = await readBody(req);
+        // Body streaming may cross local retirement, replacement, or original auth expiry.
+        if (
+          sessions.get(id) !== session ||
+          session.until <= now() ||
+          (deps.auth && (!identity || identity.user.expiresAt <= now()))
+        ) {
+          send(401, { error: "Music authorization changed or expired. Reconnect." });
+          return;
+        }
         if (
           typeof body?.deviceId !== "string" ||
           !/^[a-zA-Z0-9_-]{1,128}$/.test(body.deviceId) ||
@@ -587,7 +879,13 @@ export function createMusicHandler(
           },
         );
         if (!response.ok) {
-          if (response.status === 401) sessions.delete(id);
+          if (response.status === 401 && sessions.get(id) === session) {
+            // Retire only A: a delayed failure cannot erase independent pending consent.
+            const pending = session.pending;
+            if (pending && pending.until > now())
+              sessions.set(id, { owner: session.owner, until: pending.until, pending });
+            else sessions.delete(id);
+          }
           send(response.status === 429 ? 429 : 502, {
             error: `Spotify refused playback (${response.status}). Check Premium, app access, device availability and provider limits; reconnect if expired.`,
           });
@@ -601,5 +899,10 @@ export function createMusicHandler(
       send(502, { error: "Music request failed. No playback confirmed; retry or reconnect." });
     }
   };
-  return Object.assign(handle, { close: () => sessions.clear() });
+  return Object.assign(handle, {
+    close: () => {
+      closed = true;
+      sessions.clear();
+    },
+  });
 }

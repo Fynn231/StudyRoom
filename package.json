@@ -24,10 +24,13 @@
     "format:check": "prettier --check src server extension scripts tests/e2e playwright.config.ts",
     "extension:safari:prepare": "node scripts/prepare-safari-extension.mjs",
     "extension:safari:xcode": "node scripts/prepare-safari-extension.mjs --xcode",
-    "verify:deployment": "node scripts/verify-deployment.mjs"
+    "verify:deployment": "node scripts/verify-deployment.mjs",
+    "verify:music-grants:local": "node scripts/verify-music-grants-local.mjs",
+    "verify:music-grants:cleanup:local": "node --import tsx --test --test-concurrency=1 tests/music-grant-cleanup.integration.ts"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.53.0",
+    "pg": "8.23.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "socket.io": "^4.8.4",
@@ -40,6 +43,7 @@
     "@testing-library/react": "^16.3.3",
     "@types/jsdom": "^30.0.0",
     "@types/node": "^26.6.5",
+    "@types/pg": "8.23.1",
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
     "jsdom": "^30.1.3",
