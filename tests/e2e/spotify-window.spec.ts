@@ -31,11 +31,8 @@ for (const isolated of [false, true])
     await page.getByRole("button", { name: /^Continue (?:to Study Room|last session)$/ }).click();
     await expect(page.getByRole("dialog")).toHaveCount(0);
     await visitWorkspace(page, "Music");
-    await page.getByText("Music", { exact: true }).and(page.locator("summary")).click();
     await page.getByRole("radio", { name: "Spotify", exact: true }).check();
     const connect = page.getByRole("button", { name: "Connect Spotify", exact: true });
-    if (!(await connect.isVisible()))
-      await page.getByText("Account-connected playback", { exact: true }).click();
     const opened = context.waitForEvent("page");
     await connect.click();
     const consent = await opened;

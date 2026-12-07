@@ -143,7 +143,6 @@ test("walkthrough uses real setup, retains private drafts and rain, and never st
   await guide.getByRole("tab", { name: "Focus", exact: true }).click();
   await guide.getByLabel("Quick optional rain").check();
   await visitWorkspace(page, "Music");
-  await page.locator(".ambience-panel > summary").click();
   await expect(page.getByLabel("Optional rain", { exact: true })).toBeChecked();
   await page.getByLabel("Optional rain", { exact: true }).uncheck();
   await visitWorkspace(page, "Guide");

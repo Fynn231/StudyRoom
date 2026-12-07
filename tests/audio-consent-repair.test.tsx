@@ -126,7 +126,7 @@ test("uncertain observation recovery is explicit, retains preferences and cannot
     return (
       <>
         <SpotifyPresence />
-        <Ambience room={room} onWelcome={() => {}} />
+        <Ambience room={room} />
         <output>{JSON.stringify(room.preference)}</output>
       </>
     );

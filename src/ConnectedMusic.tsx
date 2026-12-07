@@ -462,7 +462,7 @@ export function ConnectedMusic({
         }
       }}
     >
-      <summary>Account-connected playback</summary>
+      <summary>{provider === "spotify" ? "Your Spotify" : "Your Apple Music"}</summary>
       {provider === "spotify" && (
         <section className="spotify-device-player" aria-label="Full Spotify player">
           <p className="eyebrow">SPOTIFY PLAYER</p>

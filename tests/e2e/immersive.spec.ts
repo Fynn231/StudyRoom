@@ -75,11 +75,7 @@ for (const width of [1440, 390])
     expect(await timer!.evaluate((e) => e.isConnected)).toBe(true);
     await page.getByRole("button", { name: "Pause focus", exact: true }).click();
     await visitWorkspace(page, "Music");
-    await page
-      .locator("summary")
-      .filter({ hasText: /^Room ambience$/ })
-      .click();
-    await page.getByRole("button", { name: "Show welcome again", exact: true }).click();
+    await page.getByRole("button", { name: "Home", exact: true }).click();
     await expect(welcome).toBeVisible();
     await page.keyboard.press("Escape");
     await expect(welcome).toHaveCount(0);
@@ -97,11 +93,7 @@ for (const width of [1440, 390])
     await expect(welcome).toHaveCount(0);
     await page.emulateMedia({ reducedMotion: "reduce" });
     await visitWorkspace(page, "Music");
-    await page
-      .locator("summary")
-      .filter({ hasText: /^Room ambience$/ })
-      .click();
-    await page.getByRole("button", { name: "Show welcome again", exact: true }).click();
+    await page.getByRole("button", { name: "Home", exact: true }).click();
     expect(
       await page
         .locator(".welcome-petals i")

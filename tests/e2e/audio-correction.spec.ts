@@ -63,7 +63,6 @@ test("owner Spotify playback closes actual soundtrack and rain; trusted gestures
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await visitWorkspace(page, "Music");
   const room = page.locator(".ambience-panel");
-  await room.locator(":scope > summary").click();
   await expect(room.getByRole("status")).toContainText("is playing.");
   await room.getByLabel("Optional rain").check();
   await expect
@@ -103,7 +102,7 @@ test("owner Spotify playback closes actual soundtrack and rain; trusted gestures
   await expect(page.locator(".focus-view")).toHaveCount(1);
   await page.getByRole("button", { name: "Exit focus view", exact: true }).click();
   await visitWorkspace(page, "Music");
-  await room.getByRole("button", { name: "Show welcome again", exact: true }).click();
+  await page.getByRole("button", { name: "Home", exact: true }).click();
   await page.getByRole("button", { name: /Continue/, exact: false }).click();
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await expect.poll(() => page.evaluate(() => (window as any).__roomAudioProbe.active)).toBe(0);
@@ -175,16 +174,13 @@ test("synthetic SDK confirms playback only by state; deliberate embed switch sto
   await page.keyboard.press("Escape");
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await visitWorkspace(page, "Music");
-  await page.locator(".ambience-panel > summary").click();
   const room = page.locator(".ambience-panel");
   await expect(room.getByRole("status")).toContainText("is playing.");
-  await page.locator(".music-panel > summary").click();
   await page.getByText("Add a playlist or Spotify link", { exact: true }).click();
   await page
     .getByLabel("Spotify link", { exact: true })
     .fill("https://open.spotify.com/track/0123456789ABCDEFGHIJKL");
   await page.getByRole("button", { name: "Select music link", exact: true }).click();
-  await page.getByText("Account-connected playback", { exact: true }).click();
   await page.getByRole("button", { name: "Play Spotify", exact: true }).click();
   await expect.poll(() => page.evaluate(() => !!(window as any).__sdkListeners.ready)).toBe(true);
   await page.evaluate(() =>

@@ -24,6 +24,7 @@ import { StudyProfile, ProfileCard } from "./StudyProfile.js";
 import { ProfileAccess } from "./ProfileAccess.js";
 import { ListeningCard, SpotifyPresence } from "./SpotifyPresence.js";
 import { readCheckpoint, saveCheckpoint } from "./sessionCheckpoint.js";
+import { PlanStart } from "./PlanStart.js";
 import { useSyncOn } from "./ProgressSync.js";
 import { parseSavedPlans, STUDY_PLANS_KEY } from "./savedStudyStore.js";
 import { PlanSelectionProvider, usePlanSelection } from "./planSelection.js";
@@ -1320,10 +1321,9 @@ function SessionApp({ endpoint, welcome = false }: { endpoint?: string; welcome?
               </WorkspaceSection>
             </div>
             <WorkspaceSection active={view} view="music">
-              <h2>Playback &amp; ambience</h2>
-              <div className="workspace-tools">
-                <Music lockIn={lockIn} activation={musicActivation} />
-                <Ambience room={roomAmbience} onWelcome={showHome} />
+              <div className="workspace-tools music-page">
+                <Ambience room={roomAmbience} />
+                <Music lockIn={lockIn} activation={musicActivation} visible={view === "music"} />
               </div>
             </WorkspaceSection>
             <WorkspaceSection active={view} view="study">
@@ -1360,6 +1360,15 @@ function SessionApp({ endpoint, welcome = false }: { endpoint?: string; welcome?
               view="plan"
               className={focusView && view === "study" ? "focus-planning" : ""}
             >
+              <PlanStart
+                draft={draft}
+                onDraft={(text) => {
+                  setDraft(text);
+                  setIntentionError("");
+                }}
+                onPlan={planSession}
+                error={view === "plan" ? intentionError : ""}
+              />
               <GoalNotes
                 commitment={draft}
                 onChoose={setDraft}

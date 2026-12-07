@@ -12,23 +12,18 @@ export function WelcomeSound({ room }: { room: RoomAmbience }) {
     </div>
   );
 }
-export function Ambience({ room, onWelcome }: { room: RoomAmbience; onWelcome: () => void }) {
+export function Ambience({ room }: { room: RoomAmbience }) {
   const { preference } = room;
   return (
-    <details className="ambience-panel">
-      <summary>Room ambience</summary>
+    <section className="ambience-panel" aria-label="Room ambience" tabIndex={-1}>
       <p className="eyebrow">ORIGINAL STUDY ROOM SOUNDTRACK</p>
-      <h3>{ORIGINAL_SOUNDTRACK_TITLE}</h3>
+      <h2>{ORIGINAL_SOUNDTRACK_TITLE}</h2>
       <p>
-        An original orchestral study loop with strings, flute, oboe and piano; optional Beneath the
-        Rain ambience.
-      </p>
-      <p className="quiet-note">
-        Separate from Spotify and Apple Music. LOCKED IN gently lowers room audio without restarting
-        it.
+        An original orchestral study loop with strings, flute, oboe and piano. Add rain if you like.
       </p>
       <div className="ambience-actions">
         <button
+          className="primary"
           onClick={room.play}
           disabled={room.blocked || (room.status === "playing" && !preference.stopped)}
         >
@@ -52,7 +47,7 @@ export function Ambience({ room, onWelcome }: { room: RoomAmbience; onWelcome: (
           onChange={(e) => room.change({ volume: Number(e.target.value) })}
         />
       </label>
-      <label>
+      <label className="storage-option">
         <input
           type="checkbox"
           checked={preference.rain}
@@ -77,7 +72,6 @@ export function Ambience({ room, onWelcome }: { room: RoomAmbience; onWelcome: (
       {room.storageError && (
         <p role="status">Applied for this visit; device storage is unavailable.</p>
       )}
-      <button onClick={onWelcome}>Show welcome again</button>
-    </details>
+    </section>
   );
 }

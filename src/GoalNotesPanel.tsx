@@ -69,21 +69,37 @@ export function GoalNotes({
       {children}
       <HybridPlanner availableMinutes={availableMinutes} />
       <details className="optional-panel goal-panel">
-        <summary>{c("goalsSummary", "Goals / notes")}</summary>
-        <p className="quiet-note">
-          Optional, private context from files you choose. No Avion connection or automatic Obsidian
-          sync. Nothing is automatically uploaded or scanned. Offline planning stays local; optional
-          AI sends only excerpts you select when you press Generate / Refine. Imports stay in this
-          tab's memory; refresh or clear removes them.
+        <summary data-hint="Turn Markdown notes into a checklist">
+          {c("goalsSummary", "Goals / notes")}
+        </summary>
+        <p>
+          Choose notes to pull out their open tasks. They stay in this tab and are never shared.
         </p>
-        <p className="quiet-note">
-          Small deterministic Markdown parser, not AI or a statement of current priorities. Review
-          headings and text, choose deliberately, and edit your intention if needed. Context is not
-          an action list. Only explicit unfinished checkboxes are offered; completed tasks,
-          frontmatter, fenced code and Historical / Earlier / Prior content / Superseded heading
-          sections are omitted. These heuristics can miss stale or unusual Markdown.
-        </p>
-
+        <details>
+          <summary>How importing works</summary>
+          <p className="quiet-note">
+            Optional, private context from files you choose. No Avion connection or automatic
+            Obsidian sync. Nothing is automatically uploaded or scanned. Offline planning stays
+            local; optional AI sends only excerpts you select when you press Generate / Refine.
+            Imports stay in this tab's memory; refresh or clear removes them.
+          </p>
+          <p className="quiet-note">
+            Small deterministic Markdown parser, not AI or a statement of current priorities. Review
+            headings and text, choose deliberately, and edit your intention if needed. Context is
+            not an action list. Only explicit unfinished checkboxes are offered; completed tasks,
+            frontmatter, fenced code and Historical / Earlier / Prior content / Superseded heading
+            sections are omitted. These heuristics can miss stale or unusual Markdown.
+          </p>
+          <p className="quiet-note">
+            Choosing a task only fills your private intention. It never starts a timer, edits a
+            source, marks it done, or shares it. A nonempty intention is replaced only by the
+            labelled replacement action below. Clear removes imported context and filenames, not an
+            intention you already chose. If you later save a reflection, its commitment snapshot
+            includes the chosen intention text; opting into device history stores that snapshot,
+            never these source notes or provenance. Only the separate Share with room action
+            publishes intention text.
+          </p>
+        </details>
         <label htmlFor={`${id}-files`}>Choose Markdown notes</label>
         <input
           ref={input}
@@ -117,14 +133,6 @@ export function GoalNotes({
             {error}
           </p>
         )}
-        <p className="quiet-note">
-          Choosing a task only fills your private intention. It never starts a timer, edits a
-          source, marks it done, or shares it. A nonempty intention is replaced only by the labelled
-          replacement action below. Clear removes imported context and filenames, not an intention
-          you already chose. If you later save a reflection, its commitment snapshot includes the
-          chosen intention text; opting into device history stores that snapshot, never these source
-          notes or provenance. Only the separate Share with room action publishes intention text.
-        </p>
         {notes.length > 0 && (
           <>
             {accountKind === "guest" ? (
