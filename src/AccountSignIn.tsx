@@ -1,10 +1,12 @@
 import { useEffect, useId, useState } from "react";
+import { ProgressSyncControls, useProgressSync } from "./ProgressSync.js";
 import { useAccountMode, useOptionalAuth } from "./auth.js";
 
 /** Optional account controls: sign in to keep progress, or sign out. */
 export function AccountSignIn() {
   const auth = useOptionalAuth();
   const mode = useAccountMode();
+  const sync = useProgressSync();
   const id = useId();
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
@@ -30,8 +32,11 @@ export function AccountSignIn() {
       <section className="account-sign-in" aria-label="Account">
         <p className="quiet-note">
           Signed in{auth.user?.email ? ` as ${auth.user.email}` : ""}. Your theme and cloud
-          schedules follow you. Session history and study plans stay in this browser.
+          schedules follow you.
+          {(!sync || sync.phase === "hidden") &&
+            " Session history and study plans stay in this browser."}
         </p>
+        <ProgressSyncControls />
         <button type="button" disabled={busy} onClick={() => void run(auth.signOut)}>
           Sign out
         </button>

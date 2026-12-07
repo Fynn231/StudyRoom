@@ -16,6 +16,7 @@ import {
   type PlanDraft,
   type SavedPlan,
 } from "./savedStudyStore.js";
+import { useProgressSynced, useSyncOn } from "./ProgressSync.js";
 import { usePlanSelection } from "./planSelection.js";
 import { PlanStepEditor, validPlanSteps } from "./PlanStepEditor.js";
 const SaveContext = createContext<((draft: PlanDraft) => boolean) | null>(null);
@@ -140,6 +141,27 @@ export function StudyProgress({
     window.addEventListener("studyroom:resume-last-plan", resume);
     return () => window.removeEventListener("studyroom:resume-last-plan", resume);
   }, []);
+  const synced = useSyncOn();
+  // Another device's plans arrived. Follow along without closing what is open here.
+  useProgressSynced(() => {
+    if (!loaded.current) return;
+    const value = storage.getItem(STUDY_PLANS_KEY);
+    if (value === raw.current) return;
+    const before = plans.find((p) => p.id === active?.id);
+    const next = read();
+    if (!next || !active) return;
+    const now = next.find((p) => p.id === active.id);
+    if (now && JSON.stringify(now) === JSON.stringify(before)) return;
+    if (editing)
+      setMessage(
+        "This plan changed on another device. Saving your edits replaces that version; canceling keeps it.",
+      );
+    else if (!now) setMessage("This plan was deleted on another device.");
+    else if (!active.keepUpdated)
+      return; // ticks in this tab only: leave them alone
+    else setMessage("Updated from another device.");
+    if (now || !editing) setActive(now ?? null);
+  });
   function commit(next: SavedPlan[], success: string) {
     try {
       if (!loaded.current || blocked.current)
@@ -193,7 +215,7 @@ export function StudyProgress({
   function clear() {
     if (
       !window.confirm(
-        "Delete all saved study plans on this browser origin? Imported notes, intentions and reflection history are not erased.",
+        `Delete all saved study plans ${synced ? "here, in your account and on your synced devices" : "on this browser origin"}? Imported notes, intentions and reflection history are not erased.`,
       )
     )
       return;
@@ -237,9 +259,10 @@ export function StudyProgress({
           {c("plansSummary", "Saved study plans")}
         </summary>
         <p className="quiet-note">
-          Private copies for future visits in this browser on this device and site address only. No
-          account or cloud sync. No saving until you explicitly choose Save on this device for a
-          plan.
+          {synced
+            ? "Private copies, synced with your account. Deleting one here deletes it on your synced devices too."
+            : "Private copies for future visits in this browser on this device and site address only. Progress sync is off."}{" "}
+          No saving until you explicitly choose Save on this device for a plan.
         </p>
         <details>
           <summary>What is kept?</summary>
@@ -366,7 +389,9 @@ export function StudyProgress({
                       };
                       if (
                         commit(
-                          plans.map((p) => (p.id === next.id ? next : p)),
+                          plans.some((p) => p.id === next.id)
+                            ? plans.map((p) => (p.id === next.id ? next : p))
+                            : [...plans, next], // deleted on another device meanwhile
                           "Saved plan edits updated on this device.",
                         )
                       ) {
@@ -377,7 +402,14 @@ export function StudyProgress({
                   >
                     Save plan edits on this device
                   </button>
-                  <button onClick={() => setEditing(null)}>Cancel plan edits</button>
+                  <button
+                    onClick={() => {
+                      setEditing(null);
+                      if (!plans.some((p) => p.id === active.id)) setActive(null);
+                    }}
+                  >
+                    Cancel plan edits
+                  </button>
                 </div>
               </div>
             ) : (

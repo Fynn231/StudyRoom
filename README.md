@@ -12,9 +12,9 @@ A private-first focus workspace with a personal timer, optional shared study roo
 
 ## Architecture and privacy
 
-React + TypeScript is built by Vite into `dist/`. A Node server serves the built client and Socket.IO room events. Shared room state lives in process memory; there is no persistent room database. Supabase is used for hosted identity and live-session verification, not cloud storage of study plans.
+React + TypeScript is built by Vite into `dist/`. A Node server serves the built client and Socket.IO room events. Shared room state lives in process memory; there is no persistent room database. Supabase handles hosted identity, live-session verification and, only for people who turn on progress sync, one private row with their completed sessions and saved study plans ([SQL](docs/sql/progress-sync.sql)).
 
-Imported sources and appearance state are in memory. Saved derived plans, reflections, preferences and session records use browser storage, scoped to the signed-in subject in hosted mode. They are **not encrypted or cloud-synced** and may contain imported information. Browser/site-data clearing can remove them. A different account or sign-in session discards unsaved workspace state. The auth SDK also maintains its own auth/PKCE browser storage.
+Imported sources and appearance state are in memory. Saved derived plans, reflections, preferences and session records use browser storage, scoped to the signed-in subject in hosted mode. They are **not encrypted by the app** and may contain imported information. Browser/site-data clearing can remove them. A different account or sign-in session discards unsaved workspace state. The auth SDK also maintains its own auth/PKCE browser storage.
 
 Typing an intention or importing/building a plan does not publish it to a room. Only explicit sharing sends the intention. Private notes and plan steps are not room broadcasts. Explicit optional local AI requests can send selected text to an operator-configured provider; no personal AI runner or account configuration is distributed here. Hosted AI uses an authenticated, server-side free-only OpenRouter route; see [HOSTED-AI.md](HOSTED-AI.md). Free capacity is not guaranteed. Failures preserve manual planning, with no paid fallback.
 

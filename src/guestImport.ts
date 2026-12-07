@@ -1,5 +1,6 @@
 import { privateKey } from "./privateStorage.js";
 import { parseSessions, SESSIONS_KEY } from "./sessionRecords.js";
+import { newestFirst } from "./progressMerge.js";
 import { STUDY_PLANS_KEY } from "./savedStudyStore.js";
 import { storageKey as HISTORY_KEY } from "./history.js";
 import { PROFILE_KEY } from "./profileModel.js";
@@ -52,9 +53,7 @@ export function importGuestData(storage: Storage, account: string): void {
       if (g.blocked || m.blocked) continue;
       const byId = new Map(m.sessions.map((s) => [s.id, s]));
       for (const s of g.sessions) if (!byId.has(s.id)) byId.set(s.id, s);
-      const merged = [...byId.values()]
-        .sort((a, b) => Date.parse(a.completedAt) - Date.parse(b.completedAt))
-        .slice(-MAX_SESSIONS);
+      const merged = [...byId.values()].sort(newestFirst).slice(0, MAX_SESSIONS);
       const raw = JSON.stringify(merged);
       storage.setItem(target, raw);
       if (storage.getItem(target) !== raw) throw Error("Import not confirmed");

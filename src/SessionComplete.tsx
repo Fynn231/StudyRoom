@@ -1,5 +1,6 @@
 import { usePrivateStorage } from "./privateStorage.js";
 import { useEffect, useId, useRef, useState } from "react";
+import { useSyncOn } from "./ProgressSync.js";
 import { clearSessions, rateSession, type SessionRecord } from "./sessionRecords.js";
 
 const FULL_NOTE =
@@ -68,6 +69,7 @@ export function SessionComplete({
   onClose: () => void;
 }) {
   const storage = usePrivateStorage();
+  const synced = useSyncOn();
   const id = useId();
   const dialog = useRef<HTMLDivElement>(null);
   const restore = useRef<HTMLElement | null>(null);
@@ -130,13 +132,19 @@ export function SessionComplete({
       return;
     }
     setError("");
-    setMessage("Saved on this device with this session. Not uploaded anywhere.");
+    setMessage(
+      synced
+        ? "Saved with this session. It syncs with your account."
+        : "Saved on this device with this session. Not uploaded anywhere.",
+    );
   }
 
   function removeHistory() {
     if (
       !window.confirm(
-        "Delete all completed-session records and ratings stored in this browser? This cannot be undone.",
+        synced
+          ? "Delete all completed-session records and ratings here, in your account and on your synced devices? This cannot be undone."
+          : "Delete all completed-session records and ratings stored in this browser? This cannot be undone.",
       )
     )
       return;
@@ -194,9 +202,9 @@ export function SessionComplete({
           onChange={setFocus}
         />
         <p className="quiet-note">
-          Optional. Ratings are stored on this device with this session’s duration and step count;
-          no notes, files or room identities. Nothing is uploaded. Skip leaves your session saved
-          without feedback.
+          Optional. Ratings are stored {synced ? "and synced with your account" : "on this device"}{" "}
+          with this session’s duration and step count; no notes, files or room identities.{" "}
+          {!synced && "Nothing is uploaded. "}Skip leaves your session saved without feedback.
         </p>
 
         <div className="sc-note">
