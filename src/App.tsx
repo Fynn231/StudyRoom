@@ -22,7 +22,6 @@ import { SessionIntention } from "./SessionIntention.js";
 
 import { StudyProfile, ProfileCard } from "./StudyProfile.js";
 import { ProfileAccess } from "./ProfileAccess.js";
-import { ListeningCard, SpotifyPresence } from "./SpotifyPresence.js";
 import { readCheckpoint, saveCheckpoint } from "./sessionCheckpoint.js";
 import { PlanStart } from "./PlanStart.js";
 import { useSyncOn } from "./ProgressSync.js";
@@ -31,7 +30,6 @@ import { PlanSelectionProvider, usePlanSelection } from "./planSelection.js";
 import { Ambience, WelcomeSound } from "./Ambience.js";
 import { WelcomeScene, useWelcome } from "./WelcomeScene.js";
 import { useRoomAmbience } from "./useRoomAmbience.js";
-import { Music } from "./Music.js";
 import { FocusSetup } from "./FocusSetup.js";
 import { CopyContext, lockedCopy, normalCopy } from "./lockInCopy.js";
 import { SessionComplete } from "./SessionComplete.js";
@@ -162,7 +160,6 @@ function SessionApp({ endpoint, welcome = false }: { endpoint?: string; welcome?
       return false;
     }
   });
-  const [musicActivation, setMusicActivation] = useState(0);
   const [completion, setCompletion] = useState<SessionRecord | null>(null);
   const [completionFirst, setCompletionFirst] = useState(false);
   const [storageError, setStorageError] = useState("");
@@ -208,7 +205,6 @@ function SessionApp({ endpoint, welcome = false }: { endpoint?: string; welcome?
     modeTransition.current?.skipTransition();
     const apply = () => {
       setLockIn(next);
-      if (next) setMusicActivation((n) => n + 1);
     };
     if (
       !document.startViewTransition ||
@@ -1320,27 +1316,6 @@ function SessionApp({ endpoint, welcome = false }: { endpoint?: string; welcome?
                         </li>
                       ))}
                     </ul>
-                    <section className="room-listening" aria-label="What everyone is listening to">
-                      <h3>What everyone’s listening to</h3>
-                      <p className="quiet-note">
-                        Each person connects Spotify and chooses to share. Listening status is
-                        visible only in this room, independently of profile sharing.
-                      </p>
-                      {room.participants.filter((p) => p.listening).length === 0 && (
-                        <p>No listening status shared yet.</p>
-                      )}
-                      {room.participants
-                        .filter((p) => p.listening)
-                        .map((p) => (
-                          <div key={p.id}>
-                            <strong>
-                              {p.name}
-                              {p.id === selfId ? " · you" : ""}
-                            </strong>
-                            <ListeningCard track={p.listening!} />
-                          </div>
-                        ))}
-                    </section>
                     <p className="quiet-note">
                       Lock the room to stop new people joining. Removing someone doesn’t stop them
                       rejoining unless the room is locked.{" "}
@@ -1457,7 +1432,6 @@ function SessionApp({ endpoint, welcome = false }: { endpoint?: string; welcome?
             <WorkspaceSection active={view} view="music">
               <div className="workspace-tools music-page">
                 <Ambience room={roomAmbience} />
-                <Music lockIn={lockIn} activation={musicActivation} visible={view === "music"} />
               </div>
             </WorkspaceSection>
             <WorkspaceSection active={view} view="study">
@@ -1473,22 +1447,6 @@ function SessionApp({ endpoint, welcome = false }: { endpoint?: string; welcome?
               />
             </WorkspaceSection>
 
-            <WorkspaceSection active={view} view="music">
-              <details className="optional-panel spotify-listening-setup">
-                <summary>Your Spotify listening status</summary>
-                {accountMode(auth) === "guest" ? (
-                  <SignInPrompt>
-                    Sign in to show friends in your room what you’re listening to on Spotify.
-                  </SignInPrompt>
-                ) : (
-                  <SpotifyPresence
-                    target={
-                      room && connected ? { roomCode: room.code, participantId: selfId } : undefined
-                    }
-                  />
-                )}
-              </details>
-            </WorkspaceSection>
             <WorkspaceSection
               active={focusView && view === "study" ? "plan" : view}
               view="plan"
@@ -1551,7 +1509,7 @@ function SessionApp({ endpoint, welcome = false }: { endpoint?: string; welcome?
                   Stop chime
                 </button>
                 <p className="quiet-note">
-                  A soft cue when you start a fresh session. Resuming is silent.
+                  A bell when you start a fresh session and when it ends. Resuming is silent.
                 </p>
                 {soundMessage && (
                   <p role="status" className="quiet-note">

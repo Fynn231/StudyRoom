@@ -72,20 +72,6 @@ test("profiles are private until shared, scoped to room, editable without leakin
     await q.getByLabel("Your name", { exact: true }).fill("Fern");
     await q.getByRole("button", { name: "Join room", exact: true }).click();
     await expect(q.locator(".people li")).toHaveCount(2);
-    await expect(q.getByRole("region", { name: "What everyone is listening to" })).toContainText(
-      "No listening status shared yet.",
-    );
-    await visitWorkspace(p, "Music");
-    await p
-      .locator("summary")
-      .filter({ hasText: /^Your Spotify listening status$/ })
-      .click();
-    await expect(
-      p.getByRole("button", {
-        name: "Share Spotify status with room",
-        exact: true,
-      }),
-    ).toBeVisible();
     await p.getByRole("button", { name: "Profile and account", exact: true }).click();
     await p.getByLabel("Profile display name", { exact: true }).fill("Cedar the reader");
     await p.getByLabel("About your study space", { exact: true }).fill("One chapter at a time");

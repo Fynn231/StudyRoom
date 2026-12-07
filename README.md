@@ -10,7 +10,7 @@ A private-first focus workspace with a personal timer, optional shared study roo
 - **Party rooms:** explicit creation and joining through a six-character room code or invite link, synchronized room clocks, separate personal clocks, host admission lock/removal, and opt-in intention sharing. Opening an invite or signing in does not join a room or start focus.
 - **Planning without AI:** import text/Markdown notes, derive a checklist from unfinished tasks, edit/reorder steps, use a step as a private intention, and save/resume derived plan copies. Context-only notes receive a labelled review scaffold, not invented completed work. Pasted external plans and generic editable session templates also work offline.
 - **Presentation:** customizable colors, animated decor, reduced-motion support, optional focus sounds, a quieter Lock In view and alternative atmospheres.
-- **Music:** official Spotify/Apple embeds and validated links; optional Spotify account-connected playback has separate configuration and provider requirements. Apple account-connected playback is disabled.
+- **Music and room sound:** original lo-fi, strings and piano loops generated in the browser, layered ambience (rain, ocean, fireplace, forest, café, wind, brown noise), and your own audio files, which stay on your device.
 
 ## Architecture and privacy
 
@@ -66,11 +66,9 @@ The supplied Dockerfile and `render.yaml` target one free-plan Render web servic
 4. Set `STUDY_PUBLIC_ORIGIN` to the exact canonical HTTPS origin (no trailing slash), `SUPABASE_URL` to the exact project HTTPS origin, and `SUPABASE_ANON_KEY` to a publishable key or legacy anon key. The blueprint sets `STUDY_DEPLOYMENT_MODE=hosted`, `STUDY_PROXY_POLICY=render` and `PORT=10000`. Never supply a service-role or secret key. The publishable key is intentionally exposed in client configuration.
 5. Verify real email/Google sign-in, expiry/logout/revocation, two independent clients, invite preservation across sign-in and explicit Join room. A healthy `/healthz` alone does **not** establish these features.
 
-**Ephemeral rooms:** free services can sleep/restart and deployments replace the process. All shared rooms, clocks and connected-music sessions are in memory and disappear on restart; create a new room and reconnect music. Browser-local saved plans are separate and are not a server backup. This single-instance design is not horizontally scalable. Hosted empty rooms expire after five minutes; capacity/rate limits reject excess work.
+**Ephemeral rooms:** free services can sleep/restart and deployments replace the process. All shared rooms, and clocks are in memory and disappear on restart; create a new room. Browser-local saved plans are separate and are not a server backup. This single-instance design is not horizontally scalable. Hosted empty rooms expire after five minutes; capacity/rate limits reject excess work.
 
-## Optional music and AI
-
-For Spotify account-connected playback, register the exact canonical origin plus `/api/music/spotify/callback` in your Spotify app and set `SPOTIFY_CLIENT_ID`. For local testing also set `MUSIC_ORIGIN` to the exact printed `http://127.0.0.1:PORT` origin; hosted mode always derives the origin from `STUDY_PUBLIC_ORIGIN`. The implementation uses PKCE, one-use state, bounded in-memory sessions and discards refresh tokens. Playback depends on provider consent, eligible account/Premium, app access, device availability and current provider rules. Reconnect after expiry/restart. Embeds and external links do not prove account-connected playback or audible full-track playback.
+## Optional AI
 
 `server/ai.ts` retains the local subprocess protocol and synthetic fixture tests. The machine-specific operator implementation is intentionally absent. `npm run start:ai` and `npm run test:operator` report **UNAVAILABLE** and exit 2 until independently supplied local operator files exist. No provider credentials, model access or successful live inference are implied. Hosted mode never runs this operator.
 

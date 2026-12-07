@@ -17,22 +17,10 @@ async function ready(page: Page) {
   await visitWorkspace(page, "Study");
 }
 async function summary(page: Page, name: string) {
-  if (name === "Music") await visitWorkspace(page, "Music");
   if (name === "Goals / notes" || name === "Saved study plans") await visitWorkspace(page, "Plan");
   if (name === "Completed sessions") await visitWorkspace(page, "Progress");
   const target = page.locator("summary").filter({ hasText: new RegExp(`^${name}$`) });
-  // The Music page opens its player controls on arrival.
-  if (
-    ["Music", "Your Spotify"].includes(name) &&
-    (await target.evaluate((el) => (el.parentElement as HTMLDetailsElement).open))
-  )
-    return;
   await target.click();
-}
-async function silent(page: Page) {
-  await summary(page, "Music");
-  await page.getByLabel("Silent mode", { exact: true }).check();
-  await visitWorkspace(page, "Study");
 }
 async function lock(page: Page) {
   const brand = page.locator("button.wordmark");
@@ -130,7 +118,6 @@ for (const [name, width, height] of [
     await expect(page.getByLabel("Falling leaves", { exact: true })).toBeChecked();
     await expect(page.locator(".natural-flowers")).toHaveAttribute("data-running", "true");
     await page.screenshot({ path: info.outputPath(`${name}-autumn.png`) });
-    await silent(page);
     await lock(page);
     await summary(page, "Atmosphere");
     for (const atmosphere of atmospheres) {
@@ -196,7 +183,6 @@ test("motion: all bounded bodies move; stars stay fixed; reduced/off/hidden and 
 }, info) => {
   await page.setViewportSize({ width: 1600, height: 1000 });
   await ready(page);
-  await silent(page);
   await summary(page, "Appearance");
   for (const [preset, toggle] of [
     ["Juliette", "Falling flowers"],
@@ -379,40 +365,10 @@ test("two separate local browser contexts: explicit join, timer sync, private dr
   }
 });
 
-test("music and AI: honest unavailable states, manual provider controls, pasted fallback and preserved progress", async ({
+test("AI: honest unavailable state, built-in plan, pasted fallback and preserved progress", async ({
   page,
 }) => {
-  // Deliberately blocked embeds exercise the fallback UI; no playback is claimed.
-  await page.route("https://open.spotify.com/**", (route) => route.abort());
-  await page.route("https://embed.music.apple.com/**", (route) => route.abort());
   await ready(page);
-  await summary(page, "Music");
-  await summary(page, "Add a playlist or Spotify link");
-  await page
-    .getByLabel("Spotify link", { exact: true })
-    .fill("https://open.spotify.com/track/2KpZZ1cyChx3REhma5nOv6");
-  await page.getByRole("button", { name: "Select music link", exact: true }).click();
-  expect(await page.locator("iframe").count()).toBe(0);
-  await page.getByRole("button", { name: "Load selected Spotify player", exact: true }).click();
-  const player = page.getByTitle("Official Spotify music player");
-  await expect(player).toBeVisible();
-  expect(await player.getAttribute("src")).not.toContain("autoplay=1");
-  await page.getByRole("button", { name: "Unload Spotify player", exact: true }).click();
-  await expect(player).toHaveCount(0);
-  await summary(page, "Your Spotify");
-  await expect(page.getByRole("button", { name: "Connect Spotify", exact: true })).toBeDisabled();
-  await expect(page.locator('script[src*="sdk.scdn.co"]')).toHaveCount(0);
-  await page.getByLabel("Apple Music", { exact: true }).check();
-  await summary(page, "Choose an Apple Music link");
-  await page
-    .getByLabel("Apple Music link", { exact: true })
-    .fill("https://music.apple.com/us/album/example/12345");
-  await page.getByRole("button", { name: "Select Apple Music link", exact: true }).click();
-  await page.getByRole("button", { name: "Load selected Apple Music player", exact: true }).click();
-  await expect(page.getByTitle("Official Apple Music player")).toBeVisible();
-  await page.getByLabel("Silent mode", { exact: true }).check();
-  await expect(page.locator("iframe")).toHaveCount(0);
-  await visitWorkspace(page, "Study");
   await page.getByLabel("Your session intention", { exact: true }).fill("Summarize one page");
   await page.getByRole("button", { name: "Plan session", exact: true }).click();
   await visitWorkspace(page, "Plan");

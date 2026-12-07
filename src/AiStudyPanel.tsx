@@ -129,7 +129,7 @@ export function AiStudyPanel({
       if (!response.ok)
         throw Error(
           response.status === 429
-            ? "Free AI is busy or rate-limited. Your current plan is unchanged. Wait a minute and retry; manual planning remains available."
+            ? "Free AI is busy or rate-limited. Your current plan is unchanged. Try again later; manual planning remains available."
             : response.status === 503
               ? "Free AI is unavailable. Your current plan is unchanged. Manual planning remains available; no paid fallback is enabled."
               : "Unavailable",

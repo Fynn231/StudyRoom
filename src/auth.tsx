@@ -406,7 +406,7 @@ export const useOptionalAuth = () => useContext(AuthContext);
 /**
  * "local": loopback dev server, no accounts.
  * "guest": hosted site, not signed in. Everything that runs in the browser works;
- *          account-only server features (AI, Spotify, cloud saves) ask to sign in.
+ *          account-only server features (AI, cloud saves) ask to sign in.
  * "account": hosted site, signed in.
  */
 export type AccountMode = "local" | "guest" | "account";

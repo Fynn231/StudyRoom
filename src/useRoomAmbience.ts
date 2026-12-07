@@ -1,13 +1,18 @@
-import { roomAudioBlocked, subscribeRoomAudioStop } from "./audioArbitration.js";
 import { useEffect, useRef, useState } from "react";
-import { createAmbience, ORIGINAL_SOUNDTRACK_TITLE, type AudioStatus } from "./ambienceAudio.js";
+import { createAmbience, type AudioStatus } from "./ambienceAudio.js";
 import { usePrivateStorage } from "./privateStorage.js";
+import { TRACKS } from "./musicTracks.js";
+import { ownTrackId, readOwnTracks } from "./ownAudio.js";
+import { SOUNDSCAPES, type SoundscapeId } from "./soundscapes.js";
 export type RoomAudioPreference = {
   volume: number;
   muted: boolean;
   stopped: boolean;
   rain: boolean;
   rainVolume: number;
+  track: string;
+  /** Extra ambience layers and how loud each is. */
+  mix: Partial<Record<SoundscapeId, number>>;
 };
 const KEY = "studyroom.ambience.v2";
 const level = (value: unknown, fallback: number) =>
@@ -15,7 +20,15 @@ const level = (value: unknown, fallback: number) =>
     ? value
     : fallback;
 export function readRoomAudioPreference(storage: Pick<Storage, "getItem">): RoomAudioPreference {
-  const defaults = { volume: 0.3, muted: false, stopped: false, rain: false, rainVolume: 0.4 };
+  const defaults: RoomAudioPreference = {
+    volume: 0.3,
+    muted: false,
+    stopped: false,
+    rain: false,
+    rainVolume: 0.4,
+    track: "terrace",
+    mix: {},
+  };
   try {
     const raw = storage.getItem(KEY),
       value = JSON.parse(raw ?? storage.getItem("studyroom.ambience.v1") ?? "null");
@@ -26,6 +39,17 @@ export function readRoomAudioPreference(storage: Pick<Storage, "getItem">): Room
       stopped: raw !== null && value.stopped === true,
       rain: raw !== null && value.rain === true,
       rainVolume: level(value.rainVolume, defaults.rainVolume),
+      track:
+        TRACKS.some((t) => t.id === value.track) ||
+        readOwnTracks(storage).some((t) => ownTrackId(t.id) === value.track)
+          ? value.track
+          : defaults.track,
+      mix: Object.fromEntries(
+        SOUNDSCAPES.filter(({ id }) => level(value.mix?.[id], 0) > 0).map(({ id }) => [
+          id,
+          value.mix[id],
+        ]),
+      ),
     };
   } catch {
     return defaults;
@@ -36,7 +60,6 @@ export function useRoomAmbience(locked: boolean) {
   const [preference, setPreference] = useState(() => readRoomAudioPreference(storage));
   const preferenceRef = useRef(preference);
   const [status, setStatus] = useState<AudioStatus>("idle");
-  const [blocked, setBlocked] = useState(roomAudioBlocked);
   const [storageError, setStorageError] = useState(false);
   const audio = useRef<ReturnType<typeof createAmbience> | null>(null);
   const lockedRef = useRef(locked);
@@ -54,6 +77,8 @@ export function useRoomAmbience(locked: boolean) {
     controller.volume(next.volume);
     controller.mute(next.muted);
     controller.rain(next.rain, next.rainVolume);
+    controller.mix(next.mix);
+    controller.track(next.track);
     controller.locked(lockedRef.current);
     return controller;
   }
@@ -70,9 +95,12 @@ export function useRoomAmbience(locked: boolean) {
   }
   // Called synchronously by Continue and trusted interaction; never awaited by entry/timer.
   function prepare() {
-    if (roomAudioBlocked()) return;
     const next = preferenceRef.current;
-    if (!next.stopped && !next.muted && (next.volume > 0 || (next.rain && next.rainVolume > 0))) {
+    const audible =
+      next.volume > 0 ||
+      (next.rain && next.rainVolume > 0) ||
+      Object.values(next.mix).some((value) => value > 0);
+    if (!next.stopped && !next.muted && audible) {
       const controller = apply(next);
       const status = controller.getStatus();
       // A failed asset/unsupported device needs explicit Play, not a new fetch
@@ -82,17 +110,6 @@ export function useRoomAmbience(locked: boolean) {
   }
   useEffect(() => {
     apply(preferenceRef.current);
-    const suppress = () => {
-      setBlocked(roomAudioBlocked());
-      if (!roomAudioBlocked()) return;
-      // Dispose closes both soundtrack and rain immediately, including in-flight loads.
-      save({ ...preferenceRef.current, stopped: true });
-      audio.current?.dispose();
-      audio.current = null;
-      setStatus("idle");
-    };
-    const unsubscribe = subscribeRoomAudioStop(suppress);
-    if (roomAudioBlocked()) suppress();
     prepare();
     const gesture = (event: Event) => {
       if (event.isTrusted) prepare();
@@ -102,7 +119,6 @@ export function useRoomAmbience(locked: boolean) {
     return () => {
       document.removeEventListener("pointerdown", gesture, { capture: true });
       document.removeEventListener("keydown", gesture, { capture: true });
-      unsubscribe();
       audio.current?.dispose();
       audio.current = null;
     };
@@ -114,7 +130,6 @@ export function useRoomAmbience(locked: boolean) {
     preference,
     status,
     storageError,
-    blocked,
     prepare,
     change(next: Partial<RoomAudioPreference>) {
       save({ ...preferenceRef.current, ...next });
@@ -126,7 +141,6 @@ export function useRoomAmbience(locked: boolean) {
       if (!next.muted) prepare();
     },
     play() {
-      if (roomAudioBlocked()) return;
       const next = { ...preferenceRef.current, stopped: false };
       save(next);
       if (!next.muted) void apply(next).play();
@@ -138,18 +152,13 @@ export function useRoomAmbience(locked: boolean) {
   };
 }
 export type RoomAmbience = ReturnType<typeof useRoomAmbience>;
-export function roomAudioMessage(
-  status: AudioStatus,
-  preference: RoomAudioPreference,
-  blocked = false,
-) {
-  if (blocked)
-    return "Room audio stopped to avoid overlap. Pause Spotify or unload the selected provider, then press Play room audio. For listening status, refresh after pausing; reconnect first if disconnected. Playback is not automatically resumed.";
+export function roomAudioMessage(status: AudioStatus, preference: RoomAudioPreference) {
+  const name = TRACKS.find((t) => t.id === preference.track)?.name ?? "Your audio";
   if (preference.stopped) return "Room audio stopped. Press Play to start again.";
   if (preference.muted) return "Room audio muted.";
-  if (status === "playing") return `${ORIGINAL_SOUNDTRACK_TITLE} is playing.`;
-  if (status === "loading") return "Preparing original soundtrack…";
+  if (status === "playing") return `${name} is playing.`;
+  if (status === "loading") return "Preparing your music…";
   if (status === "unavailable")
-    return "Original soundtrack unavailable. Try Play again; your timer is unaffected.";
+    return "That music is unavailable. Try Play again; your timer is unaffected.";
   return "Sound is paused by your browser. Continue or press Play to try again.";
 }

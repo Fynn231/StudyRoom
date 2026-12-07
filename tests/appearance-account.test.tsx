@@ -92,14 +92,17 @@ test("valid saved-theme reload clears stale HEX errors and re-enables Save", asy
   fireEvent.change(input, { target: { value: "#bad" } });
   assert.equal(input.getAttribute("aria-invalid"), "true");
   fireEvent.click(q.getByRole("button", { name: "Reload saved appearance" }));
-  await waitFor(() => assert.equal(input.value, moon.colors[0]));
-  assert.equal(input.getAttribute("aria-invalid"), "false");
-  assert.equal(q.queryByRole("alert"), null);
-  assert.equal(
-    (q.getByRole("button", { name: "Save appearance to my account" }) as HTMLButtonElement)
-      .disabled,
-    false,
-  );
+  // The value, the cleared error and the Save button settle on separate renders.
+  await waitFor(() => {
+    assert.equal(input.value, moon.colors[0]);
+    assert.equal(input.getAttribute("aria-invalid"), "false");
+    assert.equal(q.queryByRole("alert"), null);
+    assert.equal(
+      (q.getByRole("button", { name: "Save appearance to my account" }) as HTMLButtonElement)
+        .disabled,
+      false,
+    );
+  });
 });
 
 test("pending account A loads cannot overwrite B, and token refresh does not reload an edited theme", async (t) => {

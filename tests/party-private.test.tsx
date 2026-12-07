@@ -1,5 +1,5 @@
 import {
-  openMusicControls,
+  chooseMusic,
   visibleFireEvent,
   assertWorkspaceView,
   visitWorkspace,
@@ -114,13 +114,7 @@ test("real Party peers never receive private clocks, music, reflection or histor
   fireEvent.click((visitWorkspace(q, "study"), q.getByRole("button", { name: "Pause focus" })));
   visitWorkspace(q, "music");
   assertWorkspaceView(q, "music");
-  openMusicControls(q, fireEvent);
-  fireEvent.change(q.getByLabelText("Spotify link"), {
-    target: { value: "https://open.spotify.com/track/0123456789ABCDEFGHIJKL?si=SYNTHETICMUSIC" },
-  });
-  fireEvent.click(
-    (visitWorkspace(q, "music"), q.getByRole("button", { name: "Select music link" })),
-  );
+  const musicKept = chooseMusic(q, fireEvent);
   fireEvent.click((visitWorkspace(q, "study"), q.getByRole("button", { name: "Join room cycle" })));
   assert.ok((visitWorkspace(q, "study"), q.getByRole("heading", { name: "Shared focus" })));
   fireEvent.click(
@@ -162,9 +156,7 @@ test("real Party peers never receive private clocks, music, reflection or histor
   assert.equal(packetsB.at(-1)!.timer.endsAt, started.timer.endsAt);
   assert.equal((visitWorkspace(q, "study"), q.getByRole("timer")).textContent, personal);
   assert.ok(q.getByText("SYNTHETIC PRIVATE REFLECTION"));
-  assert.ok(
-    (visitWorkspace(q, "music"), q.getByRole("link", { name: "Open in Spotify (new tab)" })),
-  );
+  musicKept();
   await enter(roomB.code);
   await waitFor(() => assert.equal(packetsB.at(-1)?.participants.length, 2));
   assert.equal(

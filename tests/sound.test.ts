@@ -9,7 +9,7 @@ export function fakeAudio() {
     createOscillator: () => { const n: any = { frequency: param(), type: '', connect() {}, disconnect() {}, start: (...a: any[]) => events.push(['start', ...a]), stop: (...a: any[]) => events.push(['stop', ...a]), onended: null }; nodes.push(n); return n; } };
   return { ctx, events, nodes };
 }
-test('original chime schedules explicit zero onset, bounded low peaks and fade to zero with cleanup', () => {
+test('original chime schedules explicit zero onset, clearly audible, unclipped peaks and fade to zero with cleanup', () => {
   assert.equal(typeof sound.scheduleFocusChime, 'function');
   const f = fakeAudio(); let ended = 0;
   const cancel = sound.scheduleFocusChime(f.ctx, () => ended++);
@@ -18,8 +18,8 @@ test('original chime schedules explicit zero onset, bounded low peaks and fade t
   assert.equal(gains.length, 3);
   assert.equal(gains.every(n => n.gain.value === 0), true);
   const ramps = f.events.filter(e => e[0] === 'ramp');
-  assert.equal(ramps.some(e => e[1] > 0 && e[1] <= .025), true);
-  assert.equal(ramps.every(e => e[1] <= .025), true);
+  assert.equal(ramps.some(e => e[1] >= .2), true, 'audible over music');
+  assert.equal(ramps.every(e => e[1] <= .34), true, 'three voices together never clip');
   assert.equal(ramps.filter(e => e[1] === 0).length, 3);
   cancel(); cancel(); assert.equal(ended, 1);
 });

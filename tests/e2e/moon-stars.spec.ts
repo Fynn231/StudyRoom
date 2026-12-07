@@ -31,7 +31,7 @@ for (const [width, height] of [
       const draft = page.getByLabel("Your session intention");
       await draft.fill("SYNTHETIC MOON ART CHECK");
       const draftNode = await draft.elementHandle();
-      const music = await page.locator(".music-panel").elementHandle();
+      const music = await page.locator(".ambience-panel").elementHandle();
       await page.getByRole("button", { name: "Start focus", exact: true }).click();
       await page.locator(".appearance > summary").click();
       await page.getByRole("button", { name: "Moon Garden", exact: true }).click();
@@ -105,7 +105,9 @@ for (const [width, height] of [
       expect(
         await draftNode!.evaluate((e) => e.isConnected && (e as HTMLTextAreaElement).value),
       ).toBe("SYNTHETIC MOON ART CHECK");
-      expect(await music!.evaluate((e) => e === document.querySelector(".music-panel"))).toBe(true);
+      expect(await music!.evaluate((e) => e === document.querySelector(".ambience-panel"))).toBe(
+        true,
+      );
       await expect(page.getByRole("button", { name: "Pause focus", exact: true })).toBeVisible();
       const dimensions = await page.evaluate(() => ({
         clientWidth: document.documentElement.clientWidth,

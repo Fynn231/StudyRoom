@@ -5,7 +5,7 @@ test("original three-minute synthesis renders without clipping and repeats seaml
   page,
 }, info) => {
   const source = stripTypeScriptTypes(
-    readFileSync(new URL("../../src/ambienceAudio.ts", import.meta.url), "utf8"),
+    readFileSync(new URL("../../src/rain.ts", import.meta.url), "utf8"),
   );
   await page.route("**/__test_ambience.js", (r) =>
     r.fulfill({ contentType: "text/javascript", body: source }),

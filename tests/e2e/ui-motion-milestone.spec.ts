@@ -125,11 +125,6 @@ for (const [name, width, height] of [
       (await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa"]).analyze())
         .violations,
     ).toEqual([]);
-    // Match the existing delivery helper: manual Silent prevents provider-owned
-    // iframe markup from being confused with an app accessibility regression.
-    await visitWorkspace(page, "Music");
-    await page.getByLabel("Silent mode", { exact: true }).check();
-    await visitWorkspace(page, "Study");
     await page.locator("main").focus();
     await page.keyboard.type("lllll", { delay: 30 });
     await expect(page.locator(".lock-in-mode")).toBeVisible();

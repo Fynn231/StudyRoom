@@ -1,101 +1,40 @@
-// Original procedural rain synthesis: no recordings or samples in this graph.
-// The separate orchestral soundtrack below is an original score rendered with licensed instruments.
-// A circular 12-second texture plus 60/90/180-second modulation repeats every
-// three minutes. All modulation frequencies divide that period exactly.
-export function createAmbienceGraph(context: BaseAudioContext) {
-  const rate = context.sampleRate,
-    period = 12,
-    overlap = 1,
-    length = Math.round(rate * period);
-  const buffer = context.createBuffer(1, length, rate),
-    samples = buffer.getChannelData(0);
-  let seed = 0x52a9f137;
-  const noise = () => {
-    seed ^= seed << 13;
-    seed ^= seed >>> 17;
-    seed ^= seed << 5;
-    return ((seed >>> 0) / 4294967296) * 2 - 1;
-  };
-  const raw = new Float32Array(length + Math.round(rate * overlap));
-  for (let i = 0; i < raw.length; i++) raw[i] = noise();
-  for (let i = 0; i < length; i++) {
-    const t = i / (rate * overlap);
-    samples[i] =
-      t < 1
-        ? raw[i] * Math.sin((t * Math.PI) / 2) + raw[length + i] * Math.cos((t * Math.PI) / 2)
-        : raw[i];
-  }
-  const master = context.createGain();
-  master.gain.value = 0;
-  master.connect(context.destination);
-  const nodes: AudioScheduledSourceNode[] = [];
-  for (const layer of [
-    {
-      cutoff: 3400,
-      highpass: 450,
-      gain: 0.2,
-      seconds: 60,
-      depth: 0.05,
-      offset: 0,
-    },
-    {
-      cutoff: 210,
-      highpass: 35,
-      gain: 0.65,
-      seconds: 180,
-      depth: 0.15,
-      offset: 4,
-    },
-    {
-      cutoff: 1100,
-      highpass: 110,
-      gain: 0.12,
-      seconds: 90,
-      depth: 0.03,
-      offset: 8,
-    },
-  ]) {
-    const source = context.createBufferSource();
-    source.buffer = buffer;
-    source.loop = true;
-    const low = context.createBiquadFilter();
-    low.type = "lowpass";
-    low.frequency.value = layer.cutoff;
-    low.Q.value = 0.5;
-    const high = context.createBiquadFilter();
-    high.type = "highpass";
-    high.frequency.value = layer.highpass;
-    high.Q.value = 0.5;
-    const gain = context.createGain();
-    gain.gain.value = layer.gain;
-    const movement = context.createOscillator();
-    movement.frequency.value = 1 / layer.seconds;
-    const depth = context.createGain();
-    depth.gain.value = layer.depth;
-    movement.connect(depth).connect(gain.gain);
-    source.connect(low).connect(high).connect(gain).connect(master);
-    source.start(0, layer.offset);
-    movement.start();
-    nodes.push(source, movement);
-  }
-  return {
-    master,
-    stop() {
-      for (const node of nodes) {
-        try {
-          node.stop();
-        } catch {
-          /* already stopped */
-        }
-        node.disconnect();
-      }
-      master.disconnect();
-    },
-  };
-}
+import { ORIGINAL_SOUNDTRACK_URL, TRACKS, compose, type Score } from "./musicTracks.js";
+import { loadOwnFile } from "./ownAudio.js";
+import { createAmbienceGraph } from "./rain.js";
+import { soundscape, type SoundscapeId } from "./soundscapes.js";
+import { RATE } from "./synth.js";
+export { ORIGINAL_SOUNDTRACK_TITLE, ORIGINAL_SOUNDTRACK_URL } from "./musicTracks.js";
+export { createAmbienceGraph } from "./rain.js";
 
-export const ORIGINAL_SOUNDTRACK_TITLE = "Wind over the Reading Terrace";
-export const ORIGINAL_SOUNDTRACK_URL = "/audio/whimsical-study-loop.mp3";
+function toBuffer(context: BaseAudioContext, data: Float32Array) {
+  const buffer = context.createBuffer(1, data.length, RATE);
+  buffer.getChannelData(0).set(data);
+  return buffer;
+}
+// Writing a loop takes a second or two, so it happens off the main thread where it can.
+function composeAway(score: Score): Promise<Float32Array> {
+  if (typeof Worker === "undefined") return compose(score);
+  return new Promise((resolve, reject) => {
+    const worker = new Worker(new URL("./composeWorker.ts", import.meta.url), { type: "module" });
+    worker.onmessage = ({ data }) => {
+      worker.terminate();
+      resolve(data as Float32Array);
+    };
+    worker.onerror = () => {
+      worker.terminate();
+      reject(Error("Music could not be prepared"));
+    };
+    worker.postMessage(score);
+  });
+}
+async function loadTrack(id: string, context: BaseAudioContext, signal: AbortSignal) {
+  if (id.startsWith("own:")) return context.decodeAudioData(await loadOwnFile(id.slice(4)));
+  const score = TRACKS.find((track) => track.id === id)?.score;
+  if (score) return toBuffer(context, await composeAway(score));
+  const response = await fetch(ORIGINAL_SOUNDTRACK_URL, { signal });
+  if (!response.ok) throw Error("Soundtrack unavailable");
+  return context.decodeAudioData(await response.arrayBuffer());
+}
 export type AudioStatus = "idle" | "loading" | "playing" | "suspended" | "unavailable";
 export function createAmbience(factory = () => new AudioContext()) {
   let context: AudioContext | null = null;
@@ -111,7 +50,10 @@ export function createAmbience(factory = () => new AudioContext()) {
     muted = false,
     locked = false,
     rainOn = false,
-    rainVolume = 0.4;
+    rainVolume = 0.4,
+    trackId = "terrace";
+  let mix: Partial<Record<SoundscapeId, number>> = {};
+  const layers = new Map<SoundscapeId, { gain: GainNode; source: AudioBufferSourceNode }>();
   let status: AudioStatus = "idle";
   const listeners = new Set<() => void>();
   const publish = (next: AudioStatus) => {
@@ -136,6 +78,20 @@ export function createAmbience(factory = () => new AudioContext()) {
     fade(master, volume * attenuation, seconds);
     if (rainOn && context && !rain && wanted) rain = createAmbienceGraph(context);
     fade(rain?.master ?? null, rainOn ? rainVolume * attenuation : 0, seconds);
+    for (const [id, level] of Object.entries(mix) as Array<[SoundscapeId, number]>) {
+      if (!layers.has(id) && level > 0 && context && wanted) {
+        const gain = context.createGain();
+        gain.gain.value = 0;
+        gain.connect(context.destination);
+        const source = context.createBufferSource();
+        source.buffer = toBuffer(context, soundscape(id));
+        source.loop = true;
+        source.connect(gain);
+        source.start();
+        layers.set(id, { gain, source });
+      }
+    }
+    for (const [id, layer] of layers) fade(layer.gain, (mix[id] ?? 0) * attenuation, seconds);
   }
   function sync() {
     if (!wanted || disposed) return;
@@ -150,7 +106,10 @@ export function createAmbience(factory = () => new AudioContext()) {
     const old = context,
       source = music,
       oldRain = rain,
-      gain = master;
+      gain = master,
+      oldLayers = [...layers.values()];
+    for (const layer of oldLayers) fade(layer.gain, 0, 0.12);
+    layers.clear();
     if (old) old.onstatechange = null;
     fade(gain, 0, 0.12);
     fade(oldRain?.master ?? null, 0, 0.12);
@@ -164,6 +123,10 @@ export function createAmbience(factory = () => new AudioContext()) {
         source?.disconnect();
         oldRain?.stop();
         gain?.disconnect();
+        for (const layer of oldLayers) {
+          layer.source.stop();
+          layer.gain.disconnect();
+        }
       } catch {
         /* already stopped */
       }
@@ -216,10 +179,9 @@ export function createAmbience(factory = () => new AudioContext()) {
           const signal = abort.signal;
           publish("loading");
           loading = (async () => {
-            const response = await fetch(ORIGINAL_SOUNDTRACK_URL, { signal });
-            if (!response.ok) throw Error("Soundtrack unavailable");
-            const buffer = await current.decodeAudioData(await response.arrayBuffer());
-            if (disposed || !wanted || run !== generation) return;
+            const wantedTrack = trackId;
+            const buffer = await loadTrack(wantedTrack, current, signal);
+            if (disposed || !wanted || run !== generation || wantedTrack !== trackId) return;
             music = current.createBufferSource();
             music.buffer = buffer;
             music.loop = true;
@@ -260,6 +222,20 @@ export function createAmbience(factory = () => new AudioContext()) {
       rainOn = enabled;
       rainVolume = Math.max(0, Math.min(1, value));
       update();
+    },
+    mix(value: Partial<Record<SoundscapeId, number>>) {
+      mix = { ...value };
+      update();
+    },
+    // Switching rebuilds the graph, so a half-loaded earlier choice can never start late.
+    track(id: string) {
+      if (id === trackId) return;
+      trackId = id;
+      if (!context) return;
+      const resume = wanted;
+      release();
+      publish("idle");
+      if (resume) void this.play();
     },
     locked(value: boolean) {
       locked = value;

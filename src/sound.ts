@@ -21,26 +21,30 @@ export function scheduleFocusChime(
     onEnd();
   };
   try {
-    const tones = variant === "locked" ? [164.81, 329.63] : [293.665, 440, 587.33];
+    const tones = variant === "locked" ? [164.81, 329.63] : [587.33, 880, 1174.66];
+    // Loud enough to hear across a room; the voices together stay below clipping.
     for (const [index, frequency] of tones.entries()) {
       const osc = ctx.createOscillator(),
         gain = ctx.createGain();
       voices.push({ osc, gain });
       const at = ctx.currentTime + 0.015 + index * (variant === "locked" ? 0.24 : 0.075);
-      osc.type = "sine";
+      osc.type = "triangle";
       osc.frequency.setValueAtTime(frequency, at);
       gain.gain.value = 0;
       gain.gain.setValueAtTime(0, at);
-      gain.gain.linearRampToValueAtTime(0.022 - index * 0.005, at + 0.14);
-      gain.gain.linearRampToValueAtTime(0.006 - index * 0.001, at + 0.48);
-      gain.gain.linearRampToValueAtTime(0, at + 1.35);
+      const peak = variant === "locked" ? 0.34 - index * 0.06 : 0.26 - index * 0.05;
+      // Struck twice, so it is hard to miss.
+      gain.gain.linearRampToValueAtTime(peak, at + 0.03);
+      gain.gain.linearRampToValueAtTime(peak * 0.25, at + 0.55);
+      gain.gain.linearRampToValueAtTime(peak, at + 0.62);
+      gain.gain.linearRampToValueAtTime(0, at + 2.1);
       osc.connect(gain);
       gain.connect(ctx.destination);
       osc.onended = () => {
         if (++ended === (variant === "locked" ? 2 : 3)) finish();
       };
       osc.start(at);
-      osc.stop(at + 1.4);
+      osc.stop(at + 2.15);
     }
   } catch (e) {
     finish();

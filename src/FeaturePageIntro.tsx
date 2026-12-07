@@ -13,7 +13,7 @@ const copy: Record<WorkspaceView, [string, string]> = {
   ],
   music: [
     "A soundtrack, on your terms.",
-    "Play the original room score, add rain, or bring your own Spotify or Apple Music.",
+    "Pick lo-fi or strings, layer rain, fire or waves, or bring your own audio.",
   ],
   together: [
     "Company without a shared notebook.",

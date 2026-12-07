@@ -25,11 +25,8 @@ const sections = [
   {
     name: "Music",
     title: "Bring your own soundtrack.",
-    text: "Add a Spotify playlist link, use an official player, or connect Spotify for full playback with Premium. Sharing your listening status with a room is a separate choice.",
-    actions: [
-      ["Open music", ".music-panel"],
-      ["Listening status", ".spotify-listening-setup"],
-    ],
+    text: "Pick a lo-fi, strings or piano loop, layer rain, fire, waves or café sound over it, or add your own audio files. Your files stay in this browser.",
+    actions: [["Open music", ".ambience-panel"]],
   },
   {
     name: "Focus",
@@ -43,11 +40,8 @@ const sections = [
   {
     name: "Profile",
     title: "Your room, your choice of what to share.",
-    text: "Join a Party room to see others. Profiles and Spotify activity stay private until you share them. Study badges use your own completed sessions, not verified rankings.",
-    actions: [
-      ["Your profile", ".profile-account-button"],
-      ["Listening status", ".spotify-listening-setup"],
-    ],
+    text: "Join a Party room to see others. Profiles stay private until you share them. Study badges use your own completed sessions, not verified rankings.",
+    actions: [["Your profile", ".profile-account-button"]],
   },
   {
     name: "Privacy",
@@ -117,7 +111,7 @@ export function QuickGuide({ room }: { room: RoomAmbience }) {
               <button type="button" aria-pressed={room.preference.muted} onClick={room.toggleMute}>
                 {room.preference.muted ? "Unmute ambience" : "Mute ambience"}
               </button>
-              <small>{roomAudioMessage(room.status, room.preference, room.blocked)}</small>
+              <small>{roomAudioMessage(room.status, room.preference)}</small>
             </div>
           )}
           {section.actions.map(([label, selector]) => (

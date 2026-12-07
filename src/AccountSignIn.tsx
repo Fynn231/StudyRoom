@@ -48,7 +48,7 @@ export function AccountSignIn() {
       <h3 id={`${id}-heading`}>Sign in, if you like</h3>
       <p className="quiet-note">
         You’re studying as a guest, and your progress is saved in this browser. An account adds AI
-        planning, Spotify, and a theme that follows you between devices.
+        planning, and a theme that follows you between devices.
       </p>
       {auth.error && <p role="alert">{auth.error}</p>}
       <form

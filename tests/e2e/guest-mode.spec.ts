@@ -56,9 +56,7 @@ test("hosted guests get the full workspace, account-only features ask to sign in
   ).toBeVisible();
 
   await visitWorkspace(page, "Music");
-  await expect(
-    page.getByText("Sign in to show friends in your room", { exact: false }),
-  ).toBeAttached();
+  await expect(page.getByRole("heading", { name: "Choose your music" })).toBeVisible();
 
   expect(apiCalls, "guests never call account-only APIs").toEqual([]);
 });
