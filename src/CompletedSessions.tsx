@@ -1,10 +1,12 @@
 import { useEffect, useState } from "react";
 import { usePrivateKey, usePrivateStorage } from "./privateStorage.js";
+import { SYNCED_EVENT, useSyncOn } from "./ProgressSync.js";
 import { loadSessions, SESSIONS_KEY, type SessionRecord } from "./sessionRecords.js";
 
 export function CompletedSessions({ changeToken }: { changeToken: string }) {
   const storage = usePrivateStorage(),
     key = usePrivateKey(SESSIONS_KEY);
+  const synced = useSyncOn();
   const [open, setOpen] = useState(false);
   const [records, setRecords] = useState<SessionRecord[]>([]),
     [blocked, setBlocked] = useState(false);
@@ -20,7 +22,11 @@ export function CompletedSessions({ changeToken }: { changeToken: string }) {
     };
     read();
     window.addEventListener("storage", changed);
-    return () => window.removeEventListener("storage", changed);
+    window.addEventListener(SYNCED_EVENT, read);
+    return () => {
+      window.removeEventListener("storage", changed);
+      window.removeEventListener(SYNCED_EVENT, read);
+    };
   }, [open, changeToken, storage, key]);
   return (
     <details
@@ -29,9 +35,10 @@ export function CompletedSessions({ changeToken }: { changeToken: string }) {
     >
       <summary>Completed sessions</summary>
       <p className="quiet-note">
-        Completed timer cycles and optional ratings on this device, separated by account. No
-        intentions, notes, room identities or files. Nothing is uploaded. Private reflections below
-        are separate.
+        Completed timer cycles and optional ratings, separated by account. No intentions, notes,
+        room identities or files.{" "}
+        {synced ? "Synced with your account." : "Kept on this device. Nothing is uploaded."} Private
+        reflections below are separate.
       </p>
       {blocked ? (
         <p role="alert" className="error">

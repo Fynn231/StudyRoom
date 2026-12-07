@@ -24,6 +24,7 @@ import { StudyProfile, ProfileCard } from "./StudyProfile.js";
 import { ProfileAccess } from "./ProfileAccess.js";
 import { ListeningCard, SpotifyPresence } from "./SpotifyPresence.js";
 import { readCheckpoint, saveCheckpoint } from "./sessionCheckpoint.js";
+import { useSyncOn } from "./ProgressSync.js";
 import { parseSavedPlans, STUDY_PLANS_KEY } from "./savedStudyStore.js";
 import { PlanSelectionProvider, usePlanSelection } from "./planSelection.js";
 import { Ambience, WelcomeSound } from "./Ambience.js";
@@ -326,6 +327,7 @@ function SessionApp({ endpoint, welcome = false }: { endpoint?: string; welcome?
   });
   const [checkpoint, setCheckpoint] = useState(() => readCheckpoint(storage));
   const checkpointActive = useRef(false);
+  const syncOn = useSyncOn();
   const [resumeMessage, setResumeMessage] = useState("");
   const [checkpointError, setCheckpointError] = useState("");
   const [hasSavedPlan] = useState(() => {
@@ -1452,7 +1454,7 @@ function SessionApp({ endpoint, welcome = false }: { endpoint?: string; welcome?
           </main>
           <footer>
             {accountMode(auth) === "account"
-              ? "Signed in · Session history stays in this browser. Rooms reset when the server restarts."
+              ? `Signed in · ${syncOn ? "Progress sync is on." : "Session history stays in this browser."} Rooms reset when the server restarts.`
               : accountMode(auth) === "guest"
                 ? "Guest mode · Your progress stays in this browser. Rooms reset when the server restarts."
                 : "Local demo · Room codes aren’t passwords, so don’t share anything sensitive. Rooms reset when the server restarts."}

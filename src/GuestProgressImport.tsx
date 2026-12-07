@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { privateKey } from "./privateStorage.js";
 import { IMPORT_DECISION_KEY, importableGuestData, importGuestData } from "./guestImport.js";
 
@@ -14,9 +14,12 @@ function deviceStorage(): Storage | null {
 export function GuestProgressImport({
   account,
   onImported,
+  children,
 }: {
   account: string;
   onImported: () => void;
+  /** Shown once there is nothing to ask here, so two cards never overlap. */
+  children?: ReactNode;
 }) {
   const [state, setState] = useState<{ labels: string[]; error: string } | null>(() => {
     const storage = deviceStorage();
@@ -29,7 +32,7 @@ export function GuestProgressImport({
       return null;
     }
   });
-  if (!state) return null;
+  if (!state) return <>{children}</>;
   function decide(choice: "imported" | "declined") {
     const storage = deviceStorage();
     try {

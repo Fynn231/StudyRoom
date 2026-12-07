@@ -71,9 +71,10 @@ export function HowStudyRoomWorks() {
           model. On the hosted site, Plan session sends only the displayed intention and focus
           length to free AI. Generate / Refine sends selected excerpts and any refinement answers
           through Study Room to the configured AI provider; provider policies apply. Saved
-          derived-plan copies can contain document information in localStorage on this device, same
-          browser and site address only. They are not encrypted or cloud-synced; original files are
-          not saved. Browser clearing may remove them.
+          derived-plan copies can contain document information. They stay in localStorage on this
+          device, same browser and site address only, and are not encrypted by this app. If you sign
+          in and turn on progress sync, your account stores a copy too. Original files are not
+          saved. Browser clearing may remove them.
         </p>
         <p className="quiet-note">
           Keyboard: Tab to a control, Enter or Space to toggle this guide or activate a button.{" "}

@@ -73,8 +73,8 @@ test("import merges sessions by id, never overwrites account data, and keeps the
   const merged = JSON.parse(s.getItem(privateKey(SESSIONS_KEY, ACCOUNT))!);
   assert.deepEqual(
     merged.map((r: { id: string }) => r.id),
-    ["acct", "shared", "guest-only"],
-    "merged by id, oldest first, no duplicates",
+    ["guest-only", "shared", "acct"],
+    "merged by id, newest first like saveSession, no duplicates",
   );
   assert.equal(s.getItem(privateKey(STUDY_PLANS_KEY, ACCOUNT)), '{"guest":"plans"}');
   assert.equal(s.getItem(privateKey(PROFILE_KEY, ACCOUNT)), '{"account":"profile"}');

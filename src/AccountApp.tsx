@@ -2,6 +2,7 @@ import { useState } from "react";
 import { App } from "./App.js";
 import { sessionIdentity, useAuth } from "./auth.js";
 import { GuestProgressImport } from "./GuestProgressImport.js";
+import { ProgressSyncOffer, ProgressSyncProvider } from "./ProgressSync.js";
 import { StorageAccountProvider } from "./privateStorage.js";
 export function AccountApp() {
   const { config, session } = useAuth();
@@ -12,13 +13,19 @@ export function AccountApp() {
   const [imports, setImports] = useState(0);
   return (
     <StorageAccountProvider key={`${key}:${imports}`} account={signedIn ? session!.user.id : null}>
-      {signedIn && (
-        <GuestProgressImport
-          account={session!.user.id}
-          onImported={() => setImports((n) => n + 1)}
-        />
+      {signedIn ? (
+        <ProgressSyncProvider owner={session!.user.id}>
+          <GuestProgressImport
+            account={session!.user.id}
+            onImported={() => setImports((n) => n + 1)}
+          >
+            <ProgressSyncOffer />
+          </GuestProgressImport>
+          <App welcome />
+        </ProgressSyncProvider>
+      ) : (
+        <App welcome />
       )}
-      <App welcome />
     </StorageAccountProvider>
   );
 }

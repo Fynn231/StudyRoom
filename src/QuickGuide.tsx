@@ -43,7 +43,7 @@ const sections = [
   {
     name: "Profile",
     title: "Your room, your choice of what to share.",
-    text: "Join a Party room to see others. Profiles and Spotify activity stay private until you share them. Study badges use completed sessions saved on this device, not verified rankings.",
+    text: "Join a Party room to see others. Profiles and Spotify activity stay private until you share them. Study badges use your own completed sessions, not verified rankings.",
     actions: [
       ["Your profile", ".profile-account-button"],
       ["Listening status", ".spotify-listening-setup"],
@@ -52,7 +52,7 @@ const sections = [
   {
     name: "Privacy",
     title: "Keep private work private.",
-    text: "Room members do not receive your notes, unshared drafts or account tokens. AI sends your submitted intention or selected excerpts to the provider. Device-saved plans stay in this browser and are not encrypted. The separate account-schedule save requires explicit approval and configured Supabase storage.",
+    text: "Room members do not receive your notes, unshared drafts or account tokens. AI sends your submitted intention or selected excerpts to the provider. Saved plans stay in this browser, not encrypted, unless you turn on progress sync, which also stores them in your account. The separate account-schedule save requires explicit approval and configured Supabase storage.",
     actions: [["Privacy and full instructions", ".help-panel"]],
   },
 ] as const;

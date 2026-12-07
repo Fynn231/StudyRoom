@@ -974,3 +974,13 @@ footer {
 .lock-in-mode .theme-scene {
   opacity: 0;
 }
+.progress-sync {
+  margin: 12px 0;
+}
+.progress-sync p {
+  margin: 0 0 12px;
+}
+.progress-sync [role] {
+  margin: 10px 0 0;
+  font-size: 0.9rem;
+}

@@ -1,6 +1,7 @@
 import { useState, useId } from "react";
 import { usePrivateStorage } from "./privateStorage.js";
 import { useOptionalAuth } from "./auth.js";
+import { useProgressSynced, useSyncOn } from "./ProgressSync.js";
 import { loadSessions } from "./sessionRecords.js";
 import {
   PROFILE_KEY,
@@ -22,7 +23,7 @@ export function ProfileCard({ profile }: { profile: Profile }) {
       <h3>{profile.displayName}</h3>
       <p>{profile.bio || "Making room for one good next step."}</p>
       <p className="quiet-note">
-        Device progress · {profile.sessions} completed cycles · {profile.minutes} minutes
+        Personal progress · {profile.sessions} completed cycles · {profile.minutes} minutes
       </p>
       <ul className="study-badges" aria-label="Study milestones">
         {profileBadges(profile).map((b) => (
@@ -30,7 +31,7 @@ export function ProfileCard({ profile }: { profile: Profile }) {
             <strong>
               {b.earned ? "✦" : "○"} {b.name}
             </strong>
-            <small>{b.earned ? "Earned on this device" : b.goal}</small>
+            <small>{b.earned ? "Earned" : b.goal}</small>
           </li>
         ))}
       </ul>
@@ -72,6 +73,8 @@ export function StudyProfile({
     setBlocked(history.blocked);
     setDraft((v) => ({ ...v, ...profileStats(history.sessions) }));
   };
+  useProgressSynced(updateStats);
+  const synced = useSyncOn();
   async function share() {
     if (!validProfile(draft)) return;
     const history = loadSessions(storage);
@@ -174,8 +177,8 @@ export function StudyProfile({
       )}
       <p role="status">{message}</p>
       <p className="quiet-note">
-        Milestones use completed cycles stored on this device. They are personal progress, not
-        verified attendance, ranked achievements or cloud-synced totals.
+        Milestones use completed cycles {synced ? "synced with your account" : "on this device"}.
+        They are personal progress, not verified attendance or ranked achievements.
       </p>
     </details>
   );
