@@ -1,4 +1,5 @@
 import { inviteSuffix } from "./invite.js";
+import { CLASS_HASH } from "./classLink.js";
 import {
   createClient,
   type SupabaseClient,
@@ -141,7 +142,7 @@ export async function completeAuthRedirect(sup: SupabaseClient, url: URL): Promi
   const p = url.searchParams;
   const callback =
     ["code", "token_hash", "type", "error", "error_description"].some((k) => p.has(k)) ||
-    !!url.hash;
+    (!!url.hash && !url.hash.startsWith(CLASS_HASH));
   if (!callback) return;
   window.history.replaceState(
     null,
@@ -175,6 +176,49 @@ export async function completeAuthRedirect(sup: SupabaseClient, url: URL): Promi
       );
   } else throw Error("Malformed sign-in callback. Request a new link.");
 }
+const CONFIG_KEY = "studyroom.publicConfig.v1";
+const CONFIG_PATIENCE = 2500;
+/** Public values only: whether accounts exist, and the sign-in service's address and public key. */
+function rememberConfig(payload: { mode: string; auth: AuthConfig }) {
+  try {
+    if (payload.mode === "hosted")
+      window.localStorage.setItem(
+        CONFIG_KEY,
+        JSON.stringify({ mode: payload.mode, auth: payload.auth }),
+      );
+    else window.localStorage.removeItem(CONFIG_KEY);
+  } catch {
+    /* Only speeds up the next visit. */
+  }
+}
+/** The free host sleeps when idle and can take a minute to wake. Anyone who has been
+ *  here before starts from the last known settings instead of waiting for it. */
+async function loadConfig(signal: AbortSignal) {
+  const fresh = (async () => {
+    const res = await fetch("/api/config", { cache: "no-store", signal });
+    if (!res.ok) throw Error("Could not load sign-in configuration. Reload to retry.");
+    return res.json();
+  })();
+  let saved: unknown = null;
+  try {
+    saved = JSON.parse(window.localStorage.getItem(CONFIG_KEY) ?? "null");
+  } catch {
+    /* Unreadable settings are ignored. */
+  }
+  if (!saved) return fresh;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const late = new Promise((resolve) => {
+    timer = setTimeout(() => resolve(saved), CONFIG_PATIENCE);
+  });
+  try {
+    return await Promise.race([fresh, late]);
+  } catch (error) {
+    if (signal.aborted) throw error;
+    return saved;
+  } finally {
+    clearTimeout(timer);
+  }
+}
 export function AuthProvider({
   children,
   clientFactory = createSupabaseClient,
@@ -200,9 +244,7 @@ export function AuthProvider({
     };
     void (async () => {
       try {
-        const res = await fetch("/api/config", { cache: "no-store", signal: controller.signal });
-        if (!res.ok) throw Error("Could not load sign-in configuration. Reload to retry.");
-        const payload = await res.json();
+        const payload = await loadConfig(controller.signal);
         if (cancelled) return;
         const auth = payload.auth as AuthConfig | undefined;
         if (
@@ -221,6 +263,7 @@ export function AuthProvider({
             auth.anonKey.startsWith("sb_secret_"))
         )
           throw Error("Hosted sign-in configuration is incomplete.");
+        rememberConfig(payload);
         setConfig(auth);
         if (!auth.required) {
           apply(null);

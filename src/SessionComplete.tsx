@@ -59,6 +59,8 @@ export function SessionComplete({
   locked,
   firstVisit,
   storageError,
+  breakMinutes = null,
+  onBreak,
   onClose,
 }: {
   open: boolean;
@@ -66,6 +68,8 @@ export function SessionComplete({
   locked: boolean;
   firstVisit: boolean;
   storageError?: string;
+  breakMinutes?: number | null;
+  onBreak?: (minutes: number) => void;
   onClose: () => void;
 }) {
   const storage = usePrivateStorage();
@@ -184,6 +188,12 @@ export function SessionComplete({
             <dd>{steps}</dd>
           </div>
         </dl>
+
+        {breakMinutes !== null && onBreak && (
+          <button className="sc-break" onClick={() => onBreak(breakMinutes)}>
+            Take a {breakMinutes}-minute break
+          </button>
+        )}
 
         <Stars
           legend={

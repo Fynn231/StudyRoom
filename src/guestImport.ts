@@ -3,6 +3,7 @@ import { parseSessions, SESSIONS_KEY } from "./sessionRecords.js";
 import { newestFirst } from "./progressMerge.js";
 import { STUDY_PLANS_KEY } from "./savedStudyStore.js";
 import { storageKey as HISTORY_KEY } from "./history.js";
+import { DECK_KEY } from "./reviewDeck.js";
 import { PROFILE_KEY } from "./profileModel.js";
 import { MUSIC_PREFS_KEY } from "./musicPrefs.js";
 
@@ -12,6 +13,7 @@ export const IMPORTABLE_KEYS = [
   { key: SESSIONS_KEY, label: "completed sessions" },
   { key: STUDY_PLANS_KEY, label: "saved study plans" },
   { key: HISTORY_KEY, label: "reflection history" },
+  { key: DECK_KEY, label: "review cards" },
   { key: PROFILE_KEY, label: "study profile" },
   { key: MUSIC_PREFS_KEY, label: "music preferences" },
   { key: "studyroom.lockedAtmosphere.v1", label: "LOCKED IN atmosphere" },
