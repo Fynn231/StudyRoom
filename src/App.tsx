@@ -50,6 +50,7 @@ function countSelectedPlanSteps(plan: { steps: { done: boolean }[] } | null): {
 }
 import { createFocusChime } from "./sound.js";
 import { Appearance, type FlowerEffect } from "./Appearance.js";
+import { ThemeScene, type SceneName } from "./ThemeScene.js";
 import { Flowers } from "./Flowers.js";
 import { WaterRipples } from "./WaterRipples.js";
 import { CompletedSessions } from "./CompletedSessions.js";
@@ -717,6 +718,7 @@ function SessionApp({ endpoint, welcome = false }: { endpoint?: string; welcome?
     if (left === 0 && cycle && cycle.focusedMs > 0) completeCycle(cycle);
   }, [tick, snapshot, sharedClock, connected]);
 
+  const sceneEffect = /^scene-(\w+)-(static|moving)$/.exec(flowerEffect);
   return (
     <CopyContext.Provider value={c}>
       <div
@@ -747,7 +749,14 @@ function SessionApp({ endpoint, welcome = false }: { endpoint?: string; welcome?
         {motionPalette && (
           <NormalGradient colors={motionPalette} suspended={lockIn || welcomeOpen} />
         )}
-        {flowerEffect === "water-ripples" || flowerEffect === "water-static" ? (
+        {sceneEffect ? (
+          <ThemeScene
+            scene={sceneEffect[1] as SceneName}
+            moving={sceneEffect[2] === "moving"}
+            suspended={lockIn || welcomeOpen}
+            progress={timer && timer.durationMs > 0 ? 1 - remaining / timer.durationMs : 0}
+          />
+        ) : flowerEffect === "water-ripples" || flowerEffect === "water-static" ? (
           <WaterRipples
             moving={flowerEffect === "water-ripples"}
             suspended={lockIn || welcomeOpen}
@@ -780,15 +789,37 @@ function SessionApp({ endpoint, welcome = false }: { endpoint?: string; welcome?
             <span className="connection" role="status">
               <i aria-hidden="true" className={connected ? "live" : ""} />
               {!party
-                ? "Solo · private in this tab"
+                ? "Solo"
                 : connected
                   ? accountMode(auth) === "account"
                     ? "Party connected · signed in"
                     : accountMode(auth) === "guest"
                       ? "Party connected · guest"
                       : "Party connected · local demo"
-                  : "Disconnected · shared controls unavailable"}
+                  : "Disconnected"}
             </span>
+            <Appearance
+              onChange={setBackground}
+              onEffectChange={setFlowerEffect}
+              onMotionChange={setMotionPalette}
+              lockedPicker={
+                lockIn ? (
+                  <>
+                    <AtmospherePicker
+                      selected={atmosphere}
+                      onSelect={(id) => chooseAtmosphere(id)}
+                      motion={atmosphereMotion}
+                      onMotion={(motion) => chooseAtmosphere(atmosphere, motion)}
+                    />
+                    {atmosphereStorageError && (
+                      <p className="quiet-note" role="status">
+                        {atmosphereStorageError}
+                      </p>
+                    )}
+                  </>
+                ) : undefined
+              }
+            />
             <ProfileAccess>
               <StudyProfile
                 inRoom={!!room && connected}
@@ -850,15 +881,8 @@ function SessionApp({ endpoint, welcome = false }: { endpoint?: string; welcome?
                 )}
               </div>
             </WorkspaceSection>
-            <p className="demo-note">
-              {accountMode(auth) === "account"
-                ? "Signed in · Private device data is separated by account. Rooms reset on server restart."
-                : accountMode(auth) === "guest"
-                  ? "Guest · Your progress stays on this device. Sign in from Profile to keep it with an account. Rooms reset on server restart."
-                  : "Local demo · Room codes are not authentication. Don’t enter sensitive content. Rooms reset on server restart."}
-            </p>
-            <div className="session-tools">
-              <WorkspaceSection active={view} view="together">
+            <WorkspaceSection active={view} view="together">
+              <div className="session-tools">
                 <nav className="mode-switch" aria-label="Session mode">
                   <button aria-pressed={!party} onClick={goSolo}>
                     {c("modeSolo", "Solo")}
@@ -867,30 +891,8 @@ function SessionApp({ endpoint, welcome = false }: { endpoint?: string; welcome?
                     {c("modeParty", "Party")}
                   </button>
                 </nav>
-              </WorkspaceSection>
-              <Appearance
-                onChange={setBackground}
-                onEffectChange={setFlowerEffect}
-                onMotionChange={setMotionPalette}
-                lockedPicker={
-                  lockIn ? (
-                    <>
-                      <AtmospherePicker
-                        selected={atmosphere}
-                        onSelect={(id) => chooseAtmosphere(id)}
-                        motion={atmosphereMotion}
-                        onMotion={(motion) => chooseAtmosphere(atmosphere, motion)}
-                      />
-                      {atmosphereStorageError && (
-                        <p className="quiet-note" role="status">
-                          {atmosphereStorageError}
-                        </p>
-                      )}
-                    </>
-                  ) : undefined
-                }
-              />
-            </div>
+              </div>
+            </WorkspaceSection>
             {lockIn && (
               <aside className="lock-in-panel" aria-label="Lock In Mode">
                 <div>
@@ -1088,9 +1090,8 @@ function SessionApp({ endpoint, welcome = false }: { endpoint?: string; welcome?
                         onChange={(e) => editMinutes(e.target.value)}
                       />
                       <small id={`${uid}-duration-help`}>
-                        Minutes · 1–180. Reset to edit an in-progress cycle.{" "}
-                        {sharedClock &&
-                          "Your preview is private; only Start focus sends the chosen duration to peers."}
+                        1–180 minutes.{!fresh && " Reset the timer to change it."}{" "}
+                        {sharedClock && "Only Start focus sends the length to the room."}
                       </small>
                       {durationMinutes === null && (
                         <p id={`${uid}-duration-error`} role="alert" className="duration-error">
@@ -1124,14 +1125,12 @@ function SessionApp({ endpoint, welcome = false }: { endpoint?: string; welcome?
                       </button>
                     </div>
                   </div>
-                  <p className="quiet-note">
-                    {sharedClock
-                      ? "Timer controls affect everyone in this room."
-                      : "Your own clock. No room required."}
-                    {sharedClock &&
-                      !connected &&
-                      " Display is a last-known estimate until reconnected."}
-                  </p>
+                  {sharedClock && (
+                    <p className="quiet-note">
+                      Timer controls affect everyone in this room.
+                      {!connected && " Display is a last-known estimate until reconnected."}
+                    </p>
+                  )}
                 </section>
               </WorkspaceSection>
               <WorkspaceSection active={view} view="together">
@@ -1212,14 +1211,11 @@ function SessionApp({ endpoint, welcome = false }: { endpoint?: string; welcome?
                         ))}
                     </section>
                     <p className="quiet-note">
-                      Presence reflects the last server update; disconnected people are removed when
-                      the server detects the loss. Rejoining creates a new presence; sharing is
-                      never restored automatically. A lock blocks new connections, including guests
-                      rejoining after disconnect. Removal is not a ban; lock admission to prevent
-                      re-entry.{" "}
-                      {accountMode(auth) === "local"
-                        ? "Local demo: host permissions belong only to the original anonymous socket. Disconnecting or leaving loses those controls, with no promotion; create a new room if needed."
-                        : "A signed-in host keeps ownership after reconnecting. A guest host’s controls belong to their original connection; disconnecting or leaving loses them, with no promotion. Ownership is never transferred automatically."}
+                      Lock the room to stop new people joining. Removing someone doesn’t stop them
+                      rejoining unless the room is locked.{" "}
+                      {accountMode(auth) === "account"
+                        ? "A signed-in host keeps host controls after reconnecting."
+                        : "A guest host loses host controls if they disconnect."}
                     </p>
                   </aside>
                 )}
@@ -1232,8 +1228,9 @@ function SessionApp({ endpoint, welcome = false }: { endpoint?: string; welcome?
                       {c("intentionTitle", "What are you making space for?")}
                     </h2>
                     <p id={`${uid}-privacy-help`}>
-                      Your draft stays in this tab, not on the server. Only “Share with room” sends
-                      it to others. Editing a shared draft doesn’t update its shared version.
+                      {room
+                        ? "Private until you share it with the room."
+                        : "Only you can see this."}
                     </p>
                   </div>
                   <div>
@@ -1273,10 +1270,10 @@ function SessionApp({ endpoint, welcome = false }: { endpoint?: string; welcome?
                     />
                     <p className="quiet-note" id={`${uid}-intention-help`}>
                       {accountMode(auth) === "account"
-                        ? "Plan session (or Enter) sends only this intention and focus length to free AI for a step-by-step plan. No notes are sent. Focus starts separately."
+                        ? "Press Enter or Plan session for an AI step-by-step plan. Only this sentence and your focus length are sent."
                         : accountMode(auth) === "guest"
-                          ? "Enter to open planning help · Shift+Enter for a new line. Sign in from Profile for AI step-by-step plans. Focus starts only with Start focus."
-                          : "Enter to open optional planning help · Shift+Enter for a new line. Focus starts only with Start focus."}
+                          ? "Press Enter to break it into steps. Sign in for AI plans."
+                          : "Press Enter to break it into steps. Shift+Enter adds a line."}
                     </p>
                     {intentionError && (
                       <p className="error" role="alert" id={`${uid}-intention-error`}>
@@ -1285,11 +1282,13 @@ function SessionApp({ endpoint, welcome = false }: { endpoint?: string; welcome?
                     )}
                     <button onClick={planSession}>{c("planSession", "Plan session")}</button>
                     <div className="intention-actions">
-                      <span className="sharing-state">
-                        {shared
-                          ? c("sharedState", "A version is shared with the room")
-                          : c("privateState", "Private · only in this tab")}
-                      </span>
+                      {room && (
+                        <span className="sharing-state">
+                          {shared
+                            ? c("sharedState", "A version is shared with the room")
+                            : c("privateState", "Private · only in this tab")}
+                        </span>
+                      )}
                       {room && (
                         <button
                           disabled={disabled || !draft.trim()}
@@ -1309,10 +1308,11 @@ function SessionApp({ endpoint, welcome = false }: { endpoint?: string; welcome?
                         </button>
                       )}
                     </div>
-                    <p className="quiet-note">
-                      Withdrawal removes your shared version, not anyone else’s. It cannot erase
-                      what others have already seen.
-                    </p>
+                    {shared && (
+                      <p className="quiet-note">
+                        Withdrawing removes your shared version. People may already have seen it.
+                      </p>
+                    )}
                   </div>
                 </section>
               </WorkspaceSection>
@@ -1406,8 +1406,7 @@ function SessionApp({ endpoint, welcome = false }: { endpoint?: string; welcome?
                   Stop chime
                 </button>
                 <p className="quiet-note">
-                  Quiet local cue on your own fresh Start only. Resume is silent. Fades to silence,
-                  not into Spotify; music uses its own manual Play control.
+                  A soft cue when you start a fresh session. Resuming is silent.
                 </p>
                 {soundMessage && (
                   <p role="status" className="quiet-note">
@@ -1453,11 +1452,10 @@ function SessionApp({ endpoint, welcome = false }: { endpoint?: string; welcome?
           </main>
           <footer>
             {accountMode(auth) === "account"
-              ? "Signed-in StudyRoom. "
+              ? "Signed in · Session history stays in this browser. Rooms reset when the server restarts."
               : accountMode(auth) === "guest"
-                ? "Guest mode. "
-                : "Local demo. "}
-            Your own work, with room for company. Optional Spotify playback contacts Spotify.
+                ? "Guest mode · Your progress stays in this browser. Rooms reset when the server restarts."
+                : "Local demo · Room codes aren’t passwords, so don’t share anything sensitive. Rooms reset when the server restarts."}
           </footer>
         </div>
         {welcomeOpen && (

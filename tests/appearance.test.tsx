@@ -51,7 +51,7 @@ test("Appearance presets immediately change the existing focus surface without r
   }
   assert.equal(values.size, 4);
   assert.ok([...values].every((value) => value.includes("gradient")));
-  assert.ok(q.getByText(/Only your view.*this tab/));
+  assert.ok(q.getByText(/Only you see your theme.*this tab/));
 });
 
 test("custom two-color selections retain original hex values while rendering validated exact page stops", async (t) => {
@@ -85,7 +85,7 @@ test("custom two-color selections retain original hex values while rendering val
   assert.equal(second.value, "#ff00ff");
   assert.ok(backdrop.style.background.includes("gradient"));
   assert.match(backdrop.style.background, /rgb\(0, 0, 0\)/);
-  assert.ok(q.getByText(/No whitening or color adjustment/));
+  assert.ok(q.getByText(/exactly as entered/));
   const { customGradient } = await import("../src/appearanceColors.js");
   for (const unsafe of [
     "",

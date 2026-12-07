@@ -182,7 +182,7 @@ test("appearance offers explicit account saving without silently persisting gues
     name: "Save appearance to my account",
   }) as HTMLButtonElement;
   assert.equal(save.disabled, true);
-  assert.ok(q.getByText(/Sign in to save/));
+  assert.ok(q.getByText(/Sign in to keep a theme/));
   assert.equal(window.localStorage.length, 0);
 });
 

@@ -104,9 +104,7 @@ export function PrivateReview({
         <button disabled={saved || !!reflection} onClick={finish}>
           {c("finishPrivately", "Finish privately")}
         </button>
-        <span className="quiet-note">
-          Only your personal clock pauses. The room cycle keeps going.
-        </span>
+        <span className="quiet-note">Pauses your clock and opens a short reflection.</span>
         {saved && (
           <button
             onClick={() => {

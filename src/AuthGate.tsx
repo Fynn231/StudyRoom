@@ -16,22 +16,38 @@ function LiveSessionGate({ children }: { children: ReactNode }) {
           cache: "no-store",
           signal: AbortSignal.any([controller.signal, AbortSignal.timeout(7000)]),
         });
-        if (active) setState(response.ok ? "live" : "blocked");
+        // Only a definite "not signed in" closes an open workspace. A network blip or
+        // busy server must never take someone's timer and drafts away.
+        if (active)
+          setState((now) =>
+            response.ok ? "live" : response.status === 401 || now !== "live" ? "blocked" : now,
+          );
       } catch {
-        if (active) setState("blocked");
+        if (active) setState((now) => (now === "live" ? now : "blocked"));
       } finally {
         pending = false;
       }
     };
     void check();
-    const timer = setInterval(() => void check(), 5000);
+    const timer = setInterval(() => void check(), 30000);
+    const visible = () => {
+      if (!document.hidden) void check();
+    };
+    document.addEventListener("visibilitychange", visible);
     return () => {
       active = false;
       controller.abort();
       clearInterval(timer);
+      document.removeEventListener("visibilitychange", visible);
     };
   }, [session?.access_token, retry]);
-  if (state === "checking") return <p role="status">Checking your sign-in session…</p>;
+  if (state === "checking")
+    return (
+      <section className="auth-panel">
+        <p className="eyebrow">STUDY ROOM</p>
+        <p role="status">Opening your room…</p>
+      </section>
+    );
   if (state === "blocked")
     return (
       <section className="auth-panel">
@@ -58,7 +74,7 @@ function GuestAuthNotice({ message }: { message: string }) {
   if (dismissed) return null;
   return (
     <div className="guest-auth-notice" role="alert">
-      <p>{message} You’re continuing as a guest; your progress stays on this device.</p>
+      <p>{message} You’re continuing as a guest.</p>
       <div>
         <button type="button" onClick={requestSignIn}>
           Sign in again

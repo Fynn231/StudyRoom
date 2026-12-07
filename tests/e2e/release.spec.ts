@@ -112,15 +112,17 @@ for (const [name, width, height] of [
     await expect(page.getByLabel("Your session intention", { exact: true })).toHaveValue(
       "Review one chapter",
     );
+    // The floating panel covers the phone navigation until it is dismissed.
+    await page.keyboard.press("Escape");
+    await expect(page.locator(".appearance-panel")).toBeHidden();
     await visitWorkspace(page, "Plan");
     await expect(
       plan.getByRole("checkbox", { name: "Write one question", exact: true }),
     ).toBeChecked();
     await visitWorkspace(page, "Study");
-    await page.getByLabel("Falling leaves", { exact: true }).check();
+    await expect(page.getByLabel("Falling leaves", { exact: true })).toBeChecked();
     await expect(page.locator(".natural-flowers")).toHaveAttribute("data-running", "true");
     await page.screenshot({ path: info.outputPath(`${name}-autumn.png`) });
-    await summary(page, "Appearance");
     await silent(page);
     await lock(page);
     await summary(page, "Atmosphere");
