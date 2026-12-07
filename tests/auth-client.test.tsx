@@ -41,7 +41,7 @@ test('synthetic provider lifecycle: guests get the workspace, signed-out actions
    getSession:async()=>({data:{session},error:null}),dispose:async()=>{disposed++;},
    signInWithOtp:async(args:any)=>{emails++;assert.equal(args.email,'synthetic@example.invalid');assert.equal(args.options.emailRedirectTo,'https://canonical.example/auth/confirm');return{error:null};},
    signInWithOAuth:async(args:any)=>{google++;assert.equal(args.provider,'google');assert.equal(args.options.redirectTo,'https://canonical.example/auth/confirm');return{error:null};},
-   signOut:async(args:any)=>{signouts++;assert.equal(args.scope,'global');session=null;notify('SIGNED_OUT',null);return{error:null};},
+   signOut:async(args:any)=>{signouts++;assert.equal(args.scope,'local','signing out here leaves other devices signed in');session=null;notify('SIGNED_OUT',null);return{error:null};},
   }} as any;
  };
  const rtl=await import('@testing-library/react');t.after(()=>{rtl.cleanup();globalThis.fetch=original;dom.window.close();});

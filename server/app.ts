@@ -9,7 +9,7 @@ import { createMusicHandler } from "./music.js";
 import { assertLocalDeployment } from "./deployment.js";
 import { Server } from "socket.io";
 import { createInferenceHandler, inferenceConfig, type InferenceConfig } from "./ai.js";
-import { authenticate, type AuthConfig } from "./auth.js";
+import { authenticate, type AuthConfig, SessionCheckUnavailable } from "./auth.js";
 import { createSocketSession, type SessionGuard } from "./socketAuth.js";
 import type { Participant, Timer, RoomState, Reply } from "../src/protocol.js";
 
@@ -160,6 +160,7 @@ export function createStudyServer(
         "/icon-512.png",
         "/icon-maskable-512.png",
         "/apple-touch-icon.png",
+        "/spotify-connected.html",
         "/downloads/studyroom-focus-extension.zip",
         "/audio/whimsical-study-loop.mp3",
       ].includes(path) ||
@@ -205,8 +206,11 @@ export function createStudyServer(
           if (!token) throw Error();
           const user = await authenticate(token, authConfig!);
           identity = { user, token };
-        } catch {
-          res.writeHead(401, { "Content-Type": "application/json", "Cache-Control": "no-store" });
+        } catch (error) {
+          res.writeHead(error instanceof SessionCheckUnavailable ? 503 : 401, {
+            "Content-Type": "application/json",
+            "Cache-Control": "no-store",
+          });
           res.end(
             JSON.stringify({
               error:
@@ -380,7 +384,7 @@ export function createStudyServer(
     for (const [address, bucket] of attempts)
       if (now - bucket.start >= rateLimits.windowMs) attempts.delete(address);
   }
-  function throttle(address: string, event: string) {
+  function throttle(address: string, event: string, allowance = 1) {
     let bucket = attempts.get(address);
     if (!bucket) {
       if (attempts.size >= rateLimits.maxAddresses)
@@ -389,12 +393,12 @@ export function createStudyServer(
       attempts.set(address, bucket);
     }
     const retry = Math.max(1, Math.ceil((bucket.start + rateLimits.windowMs - clock()) / 1000));
-    if (bucket.events >= rateLimits.events)
+    if (bucket.events >= rateLimits.events * allowance)
       throw new Error(`Too many room event requests. Try again in ${retry} seconds.`);
     bucket.events++;
     const kind = event === "room:create" ? "creates" : event === "room:join" ? "joins" : undefined;
     if (kind) {
-      if (bucket[kind] >= rateLimits[kind])
+      if (bucket[kind] >= rateLimits[kind] * allowance)
         throw new Error(`Too many ${event} requests. Try again in ${retry} seconds.`);
       bucket[kind]++;
     }
@@ -484,7 +488,13 @@ export function createStudyServer(
         let reply: Reply;
         try {
           sweep();
-          throttle(rateKey(), event);
+          if (socket.data.guest) {
+            // Behind the hosting proxy guests can share one transport address, so each
+            // connection gets its own budget, plus a larger shared cap on room guessing.
+            throttle(`guest:${socket.id}`, event);
+            if (event === "room:create" || event === "room:join")
+              throttle(`guests:${socket.data.transportAddress}`, event, 6);
+          } else throttle(rateKey(), event);
           if (!record(input)) throw new Error("Expected an object payload.");
           if (hosted && !socket.data.guest) {
             await guards.get(socket.id)!.check();

@@ -1,7 +1,15 @@
-/* The destination alone is highlighted; text and controls do not animate. */
-.tool-navigation-focus:focus {
+/* The destination alone is highlighted for keyboard users; a mouse or touch
+   navigation shows the page itself, without a box around its heading. */
+.tool-navigation-focus:focus-visible {
   outline: 3px solid var(--accent);
   outline-offset: 5px;
+}
+.tool-navigation-focus:focus:not(:focus-visible) {
+  outline: none;
+}
+/* The main landmark is a skip-link target; outlining the whole workspace helps no one. */
+#main:focus {
+  outline: none;
 }
 :is(.optional-panel, .help-panel, .intention-surface, .focus-setup, .ambience-panel) {
   scroll-margin-top: 140px;
@@ -835,4 +843,134 @@ footer {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
+}
+
+/* Appearance lives in the header: one control, a floating panel, not a card on every page. */
+.masthead .appearance {
+  margin: 0;
+  flex: none;
+}
+.masthead .appearance[open] {
+  flex-basis: auto;
+  padding: 0;
+  border: 0;
+}
+.masthead .appearance > summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  margin: 0;
+  padding: 8px 14px;
+  border: 1px solid #a8b19e;
+  border-radius: 12px;
+  color: var(--ink);
+  font-size: 0.85rem;
+  font-weight: 600;
+  list-style: none;
+  background: var(--paper);
+}
+.masthead .appearance > summary::-webkit-details-marker {
+  display: none;
+}
+.masthead .appearance[open] > summary {
+  border-color: var(--accent);
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+.masthead .appearance-panel {
+  position: absolute;
+  z-index: 30;
+  top: calc(100% + 8px);
+  right: 0;
+  width: min(460px, calc(100vw - 32px));
+  max-height: min(78dvh, 760px);
+  overflow-y: auto;
+  padding: 20px 22px;
+  color: var(--ink);
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  box-shadow: 0 16px 60px #10281c40;
+}
+.lock-in-mode .masthead .appearance-panel {
+  color: var(--locked-timer);
+  background: var(--paper);
+  border-color: var(--locked-accent);
+}
+@media (max-width: 600px) {
+  .masthead {
+    grid-template-columns: minmax(0, 1fr) 44px 44px;
+  }
+  .masthead .appearance {
+    grid-column: 2;
+    grid-row: 1;
+  }
+  .profile-account-button {
+    grid-column: 3;
+  }
+  .masthead .appearance > summary {
+    justify-content: center;
+    width: 44px;
+    padding: 0;
+    gap: 0;
+    font-size: 0; /* Icon only; the label stays available to screen readers. */
+  }
+}
+.masthead .appearance-panel .appearance-presets {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.masthead .appearance-panel .appearance-presets button {
+  justify-content: flex-start;
+  text-align: left;
+}
+/* Phone header: brand and icon buttons on one row; Home, Mode and status below. */
+@media (max-width: 600px) {
+  .masthead {
+    grid-template-columns: auto auto minmax(0, 1fr) 44px 44px;
+    align-items: center;
+    row-gap: 6px;
+  }
+  .masthead .brand-nav {
+    display: contents;
+  }
+  .masthead .wordmark {
+    grid-column: 1 / 4;
+    grid-row: 1;
+    justify-self: start;
+  }
+  .masthead .appearance {
+    grid-column: 4;
+    grid-row: 1;
+  }
+  .profile-account-button {
+    grid-column: 5;
+    grid-row: 1;
+  }
+  .masthead .home-link {
+    grid-row: 2;
+    min-height: 44px;
+    padding: 4px 12px;
+  }
+  .masthead > .connection {
+    grid-column: 3 / -1;
+    grid-row: 2;
+    justify-self: end;
+    text-align: right;
+    font-size: 0.75rem;
+  }
+}
+
+.theme-scene {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  transition: opacity 1.8s ease;
+}
+.lock-in-mode .theme-scene {
+  opacity: 0;
 }

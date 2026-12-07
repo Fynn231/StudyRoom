@@ -50,14 +50,14 @@ export function GuestProgressImport({
   }
   return (
     <section className="guest-import" role="region" aria-labelledby="guest-import-heading">
-      <h2 id="guest-import-heading">Bring your guest progress into your account?</h2>
+      <h2 id="guest-import-heading">Keep your guest progress?</h2>
       <p>
-        This device has {state.labels.join(", ")} from studying as a guest. Bringing it in copies it
-        to your account without replacing anything already there.
+        This device has {state.labels.join(", ")} from studying as a guest. Copy it over so you see
+        it while signed in here? It stays in this browser, and nothing is replaced.
       </p>
       <div className="guest-import-actions">
         <button className="primary" onClick={() => decide("imported")}>
-          Bring it in
+          Copy it over
         </button>
         <button onClick={() => decide("declined")}>No thanks</button>
       </div>

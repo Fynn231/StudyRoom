@@ -1,6 +1,7 @@
 import { createOwnerPlaybackSignal } from "./audioArbitration.js";
 import { useEffect, useRef, useState } from "react";
 import { useAuthFetch } from "./auth.js";
+import { onSpotifyConnected, openConsentWindow } from "./spotifyConsent.js";
 import type { ListeningTrack } from "./protocol.js";
 export function ListeningCard({ track }: { track: ListeningTrack }) {
   const [now, setNow] = useState(Date.now());
@@ -98,6 +99,19 @@ export function SpotifyPresence({
       playback.current = null;
     };
   }, []);
+  const openedConsent = useRef<Window | null>(null);
+  useEffect(
+    () =>
+      onSpotifyConnected(() => {
+        if (!openedConsent.current) return;
+        try {
+          openedConsent.current.close();
+        } catch {}
+        openedConsent.current = null;
+        void refreshStatus.current();
+      }),
+    [],
+  );
   async function connect() {
     cancelConnect();
     const run = connectionGeneration.current;
@@ -107,8 +121,8 @@ export function SpotifyPresence({
     // Open during the user's click; waiting for the API first can lose the gesture.
     let consent: Window | null = null;
     try {
-      consent = window.open("about:blank", "_blank");
-      if (consent) consent.opener = null;
+      consent = openConsentWindow();
+      openedConsent.current = consent;
       pendingConsent.current = consent;
     } catch {}
     setLink("");
@@ -250,6 +264,8 @@ export function SpotifyPresence({
       }
     }
   }
+  const refreshStatus = useRef(refresh);
+  refreshStatus.current = refresh;
   useEffect(() => {
     if (!monitoring) return;
     // Room audio can continue while this tab is hidden; do not suspend owner

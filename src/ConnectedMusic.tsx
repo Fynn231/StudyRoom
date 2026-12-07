@@ -1,5 +1,6 @@
 import { createOwnerPlaybackSignal } from "./audioArbitration.js";
 import { useAuthFetch } from "./auth.js";
+import { onSpotifyConnected, openConsentWindow } from "./spotifyConsent.js";
 import { useEffect, useRef, useState } from "react";
 type Readiness = {
   spotify: {
@@ -207,12 +208,26 @@ export function ConnectedMusic({
       document.removeEventListener("visibilitychange", visible);
     };
   }, [authFetch, panelOpen]);
+  const consentWindow = useRef<Window | null>(null);
+  const checkConnection = useRef(check);
+  checkConnection.current = check;
+  useEffect(
+    () =>
+      onSpotifyConnected(() => {
+        try {
+          consentWindow.current?.close();
+        } catch {}
+        consentWindow.current = null;
+        void checkConnection.current();
+      }),
+    [],
+  );
   async function authorize() {
     // Open from the actual click so mobile popup rules do not add a second step.
     let consent: Window | null = null;
     try {
-      consent = window.open("about:blank", "_blank");
-      if (consent) consent.opener = null;
+      consent = openConsentWindow();
+      consentWindow.current = consent;
     } catch {}
     teardown();
     const run = generation.current;

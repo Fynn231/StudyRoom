@@ -268,16 +268,38 @@ export function AuthProvider({
   }, [clientFactory]);
   useEffect(() => {
     if (!session?.expires_at) return;
-    const timer = setTimeout(
-      () => {
-        clearAuthSession();
-        setSession(null);
-        setError("Your session expired. Sign in again.");
-      },
+    let cancelled = false;
+    let timer: ReturnType<typeof setTimeout>;
+    // A laptop waking from sleep reaches this before the SDK has refreshed. Ask for a
+    // fresh session first, so people are not signed out (and their work unmounted).
+    const expire = async (attempt: number) => {
+      const result = await supabase?.auth
+        .getSession()
+        .catch((error: unknown) => ({ data: { session: null }, error }));
+      if (cancelled || signingOut.current) return;
+      const next = result?.data.session;
+      if (next?.expires_at && next.expires_at * 1000 > Date.now()) {
+        setAuthSession(next, identity(next));
+        setSession(next);
+        return;
+      }
+      if (result?.error && attempt < 3) {
+        timer = setTimeout(() => void expire(attempt + 1), 3000);
+        return;
+      }
+      clearAuthSession();
+      setSession(null);
+      setError("Your session expired. Sign in again.");
+    };
+    timer = setTimeout(
+      () => void expire(0),
       Math.min(2 ** 31 - 1, Math.max(0, session.expires_at * 1000 - Date.now())),
     );
-    return () => clearTimeout(timer);
-  }, [session]);
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [session, supabase]);
   const signInWithEmail = useCallback(
     async (email: string) => {
       if (!supabase) throw Error("Sign-in configuration unavailable");
@@ -311,11 +333,9 @@ export function AuthProvider({
     setSession(null);
     setError(null);
     if (!supabase) return;
-    const result = await supabase.auth.signOut({ scope: "global" });
+    const result = await supabase.auth.signOut({ scope: "local" });
     if (result.error) {
-      setError(
-        "Stopped locally; provider sign-out failed. Remote sessions may remain active. Retry sign-out.",
-      );
+      setError("Signed out here, but the server didn’t confirm it. Try signing out again.");
       throw result.error;
     }
   }, [supabase]);

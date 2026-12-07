@@ -32,7 +32,7 @@ test("hosted guests get the full workspace, account-only features ask to sign in
     .getByRole("button", { name: /^Continue (?:to Study Room|last session)$/, exact: true })
     .click();
   await expect(page.getByRole("dialog")).toHaveCount(0);
-  await expect(page.getByText("Guest mode.", { exact: false })).toBeVisible();
+  await expect(page.getByText("Guest mode ·", { exact: false })).toBeVisible();
 
   // Planning works by hand; AI asks to sign in instead of failing.
   await page.getByLabel("Your session intention", { exact: true }).fill("Review one chapter");
@@ -43,7 +43,7 @@ test("hosted guests get the full workspace, account-only features ask to sign in
   // "Sign in" opens the Profile & account panel on its sign-in form.
   await planning.getByRole("button", { name: "Sign in", exact: true }).click();
   const account = page.getByRole("dialog", { name: "Profile and account" });
-  await expect(account.getByRole("heading", { name: "Save your progress" })).toBeVisible();
+  await expect(account.getByRole("heading", { name: "Sign in, if you like" })).toBeVisible();
   await expect(account.getByRole("textbox", { name: "Email" })).toBeFocused();
   await expect(account.getByRole("button", { name: "Continue with Google" })).toBeVisible();
   await page.keyboard.press("Escape");

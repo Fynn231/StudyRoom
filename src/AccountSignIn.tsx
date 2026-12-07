@@ -29,8 +29,8 @@ export function AccountSignIn() {
     return (
       <section className="account-sign-in" aria-label="Account">
         <p className="quiet-note">
-          Signed in{auth.user?.email ? ` as ${auth.user.email}` : ""}. Your progress on this device
-          is kept with your account.
+          Signed in{auth.user?.email ? ` as ${auth.user.email}` : ""}. Your theme and cloud
+          schedules follow you. Session history and study plans stay in this browser.
         </p>
         <button type="button" disabled={busy} onClick={() => void run(auth.signOut)}>
           Sign out
@@ -40,10 +40,10 @@ export function AccountSignIn() {
     );
   return (
     <section className="account-sign-in" aria-labelledby={`${id}-heading`}>
-      <h3 id={`${id}-heading`}>Save your progress</h3>
+      <h3 id={`${id}-heading`}>Sign in, if you like</h3>
       <p className="quiet-note">
-        You’re studying as a guest. Everything works, and your progress stays on this device. Sign
-        in to keep it with an account and unlock AI planning and Spotify.
+        You’re studying as a guest, and your progress is saved in this browser. An account adds AI
+        planning, Spotify, and a theme that follows you between devices.
       </p>
       {auth.error && <p role="alert">{auth.error}</p>}
       <form

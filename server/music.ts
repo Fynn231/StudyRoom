@@ -331,7 +331,8 @@ export function createMusicHandler(
           lifetime,
         );
         // Refresh tokens are deliberately discarded: reconnect after at most one hour.
-        res.writeHead(303, { Location: "/" });
+        // A small page that closes itself, never a second copy of Study Room.
+        res.writeHead(303, { Location: "/spotify-connected.html" });
         res.end();
         return;
       }

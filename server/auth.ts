@@ -25,12 +25,23 @@ export function validateClaims(payload: Record<string, unknown>, config: AuthCon
   )
     throw Error("Token not yet valid");
 }
-const providerFetch: typeof fetch = (input, init) =>
-  fetch(input, {
-    ...init,
-    redirect: "error",
-    signal: AbortSignal.timeout(SESSION_CHECK_TIMEOUT_MS),
-  });
+/** The provider could not answer. Requests still fail closed, but the user is not signed out. */
+export class SessionCheckUnavailable extends Error {}
+const providerFetch: typeof fetch = async (input, init) => {
+  let response;
+  try {
+    response = await fetch(input, {
+      ...init,
+      redirect: "error",
+      signal: AbortSignal.timeout(SESSION_CHECK_TIMEOUT_MS),
+    });
+  } catch {
+    throw new SessionCheckUnavailable("Session check unavailable.");
+  }
+  if (response.status === 429 || response.status >= 500)
+    throw new SessionCheckUnavailable("Session check unavailable.");
+  return response;
+};
 // The SDK performs signature verification. No decoded claim establishes identity.
 // Fetch a fresh JWKS per verification: no extra application cache, no token map.
 // Supabase's edge may still cache keys for ten minutes; session RPC is uncached.

@@ -238,7 +238,7 @@ test("synthetic hosted HTTP checks each request via RPC; config is public; missi
     globalThis.fetch = async () => {
       throw Error("synthetic provider outage");
     };
-    assert.equal((await request(app, "/api/session", token())).status, 401);
+    assert.equal((await request(app, "/api/session", token())).status, 503, "outage denies without claiming sign-out");
     assert.equal(
       (
         await request(app, "/api/config", undefined, {
