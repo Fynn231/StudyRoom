@@ -1,7 +1,7 @@
 {
   "name": "Study Room — focus together",
   "short_name": "Study Room",
-  "description": "A calm local focus room with an opt-in shared timer, plans and an optional LOCKED IN theme. No accounts or tracking.",
+  "description": "Eight ways to study, each with its own room. Solo or with friends, no account needed.",
   "id": "/",
   "start_url": "/",
   "scope": "/",

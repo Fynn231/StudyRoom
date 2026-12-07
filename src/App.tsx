@@ -57,6 +57,12 @@ import { Flowers } from "./Flowers.js";
 import { WaterRipples } from "./WaterRipples.js";
 import { CompletedSessions } from "./CompletedSessions.js";
 import { NormalGradient } from "./NormalGradient.js";
+import { StageScene } from "./StageScene.js";
+import { MethodPicker, MethodTool } from "./MethodTools.js";
+import { METHOD_KEY, methodById, readMethod, restMinutes, type MethodId } from "./studyMethods.js";
+import { ClassBuilder, ClassInvite } from "./ClassSession.js";
+import { readClassHash, type ClassSession } from "./classLink.js";
+import { ProgressOverview } from "./ProgressOverview.js";
 import {
   LockedAtmosphere,
   AtmospherePicker,
@@ -321,9 +327,17 @@ function SessionApp({ endpoint, welcome = false }: { endpoint?: string; welcome?
 
   const [clockChoice, setClockChoice] = useState<"personal" | "room" | null>("personal");
   const [party, setParty] = useState(!!invited);
+  const [method, setMethod] = useState(() => readMethod(storage));
+  const [untouchedMs] = useState(() => methodById(method).minutes * 60000);
+  const [classSession, setClassSession] = useState(() => readClassHash(window.location.hash));
+  const [classTopics, setClassTopics] = useState<string[]>([]);
+  // A break is its own countdown: it never counts as focus time or touches the room clock.
+  const [rest, setRest] = useState<{ endsAt: number; over: boolean } | null>(null);
+  const [breakOffer, setBreakOffer] = useState<number | null>(null);
+  const rounds = useRef(0);
   const [personal, setPersonal] = useState({
-    durationMs: 1500000,
-    remainingMs: 1500000,
+    durationMs: untouchedMs,
+    remainingMs: untouchedMs,
     endsAt: null as number | null,
   });
   const [checkpoint, setCheckpoint] = useState(() => readCheckpoint(storage));
@@ -344,8 +358,8 @@ function SessionApp({ endpoint, welcome = false }: { endpoint?: string; welcome?
     // A fresh, untouched tab must never replace another tab's saved timer.
     if (
       personal.endsAt !== null ||
-      personal.remainingMs !== 1500000 ||
-      personal.durationMs !== 1500000
+      personal.remainingMs !== untouchedMs ||
+      personal.durationMs !== untouchedMs
     )
       checkpointActive.current = true;
     const capture = () => {
@@ -395,17 +409,21 @@ function SessionApp({ endpoint, welcome = false }: { endpoint?: string; welcome?
     if (resumeFromPriorVisit.current) window.dispatchEvent(new Event("studyroom:resume-last-plan"));
     resumeFromPriorVisit.current = false;
   }
-  const [personalMinutes, setPersonalMinutes] = useState("25");
+  const [personalMinutes, setPersonalMinutes] = useState(String(untouchedMs / 60000));
   const [roomMinutes, setRoomMinutes] = useState("25");
   const [roomPreview, setRoomPreview] = useState<number | null>(null);
   const [tick, setTick] = useState(0);
   const room = snapshot?.room;
   const accept = (state: RoomState) => setSnapshot({ room: state, receivedAt: performance.now() });
 
+  // Redraw four times a second only while something is counting down.
+  const counting =
+    personal.endsAt !== null || (room?.timer.endsAt ?? null) !== null || (!!rest && !rest.over);
   useEffect(() => {
+    if (!counting) return;
     const clock = setInterval(() => setTick((t) => t + 1), 250);
     return () => clearInterval(clock);
-  }, []);
+  }, [counting]);
   const auth = useOptionalAuth();
   const session = auth?.session;
   const isAuthorized = auth?.isAuthorized ?? false;
@@ -572,6 +590,41 @@ function SessionApp({ endpoint, welcome = false }: { endpoint?: string; welcome?
     if (sharedClock) setRoomPreview(ms);
     else setPersonal({ durationMs: ms, remainingMs: ms, endsAt: null });
   }
+  function chooseMethod(id: MethodId, length = methodById(id).minutes) {
+    setMethod(id);
+    try {
+      storage.setItem(METHOD_KEY, id);
+    } catch {
+      /* Remembered for this visit only. */
+    }
+    // Only an unstarted personal clock takes the method's length.
+    if (!sharedClock) editMinutes(String(length));
+  }
+  function closeClassSession() {
+    setClassSession(null);
+    window.history.replaceState(null, "", window.location.pathname + window.location.search);
+  }
+  function takeClassSession(session: ClassSession) {
+    chooseMethod(session.method, session.minutes);
+    setClassTopics(session.topics);
+    if (!draft.trim()) setDraft(session.title);
+    closeClassSession();
+    navigate("study");
+  }
+  function startBreak(length: number) {
+    sessionRef.current.personal = null;
+    setCompletion(null);
+    setStorageError("");
+    setPersonal((previous) => ({ ...previous, remainingMs: previous.durationMs, endsAt: null }));
+    setRest({ endsAt: performance.now() + length * 60000, over: false });
+  }
+  const restSeconds =
+    rest && !rest.over ? Math.max(0, Math.ceil((rest.endsAt - performance.now()) / 1000)) : 0;
+  useEffect(() => {
+    if (!rest || rest.over || restSeconds > 0) return;
+    setRest({ ...rest, over: true });
+    if (chimeAllowed.current) void chime.current?.play(lockIn ? "locked" : "normal");
+  }, [rest, restSeconds]);
   const shared = room?.participants.find((p) => p.id === selfId)?.intention;
   function control(action: "start" | "pause" | "reset") {
     if (
@@ -579,6 +632,7 @@ function SessionApp({ endpoint, welcome = false }: { endpoint?: string; welcome?
       (action === "start" && (running || remaining <= 0 || (fresh && durationMinutes === null)))
     )
       return;
+    if (action === "start") setRest(null);
     if (action === "reset") {
       if (!sharedClock) sessionRef.current.personal = null;
       setCompletion(null);
@@ -669,7 +723,11 @@ function SessionApp({ endpoint, welcome = false }: { endpoint?: string; welcome?
       remaining: left,
       participating: !sharedClock && personal.endsAt !== null,
     };
-    if (left === 0 && cycle) completeCycle(cycle);
+    if (left === 0 && cycle && !recordedRef.current.has(cycle.id)) {
+      rounds.current++;
+      setBreakOffer(restMinutes(method, rounds.current));
+      completeCycle(cycle);
+    }
   }, [tick, personal, sharedClock]);
   useEffect(() => {
     if (!room || !snapshot) {
@@ -718,10 +776,14 @@ function SessionApp({ endpoint, welcome = false }: { endpoint?: string; welcome?
       participating,
       endsAt: timer.endsAt,
     };
-    if (left === 0 && cycle && cycle.focusedMs > 0) completeCycle(cycle);
+    if (left === 0 && cycle && cycle.focusedMs > 0 && !recordedRef.current.has(cycle.id)) {
+      setBreakOffer(null);
+      completeCycle(cycle);
+    }
   }, [tick, snapshot, sharedClock, connected]);
 
   const sceneEffect = /^scene-(\w+)-(static|moving)$/.exec(flowerEffect);
+  const progress = timer.durationMs > 0 ? 1 - remaining / timer.durationMs : 0;
   return (
     <CopyContext.Provider value={c}>
       <div
@@ -851,6 +913,13 @@ function SessionApp({ endpoint, welcome = false }: { endpoint?: string; welcome?
             />
             <FeaturePageIntro view={view} />
             <Walkthrough navigate={navigate} />
+            {classSession && (
+              <ClassInvite
+                session={classSession}
+                onUse={takeClassSession}
+                onDismiss={closeClassSession}
+              />
+            )}
             <WorkspaceSection active={view} view="guide">
               <QuickGuide room={roomAmbience} />
               <HowStudyRoomWorks />
@@ -1036,6 +1105,12 @@ function SessionApp({ endpoint, welcome = false }: { endpoint?: string; welcome?
                   </section>
                 )}
                 <section className="focus-surface" aria-labelledby={`${uid}-focus-title`}>
+                  <StageScene
+                    method={method}
+                    suspended={lockIn || welcomeOpen || view !== "study"}
+                    progress={Math.round(progress * 1000) / 1000}
+                  />
+                  <div className="stage-shade" aria-hidden="true" />
                   <div className="focus-top">
                     <h2 id={`${uid}-focus-title`}>
                       {sharedClock
@@ -1074,6 +1149,24 @@ function SessionApp({ endpoint, welcome = false }: { endpoint?: string; welcome?
                           : c("captionIdle", "A little space for your own next step.")}
                     </p>
                   </div>
+                  {rest && (
+                    <div className="break-bar">
+                      {rest.over ? (
+                        <p role="status">Break’s over. Start when you’re ready.</p>
+                      ) : (
+                        <p>
+                          On a break:{" "}
+                          <strong className="break-clock">
+                            {Math.floor(restSeconds / 60)}:
+                            {String(restSeconds % 60).padStart(2, "0")}
+                          </strong>
+                        </p>
+                      )}
+                      <button type="button" onClick={() => setRest(null)}>
+                        {rest.over ? "Dismiss" : "End break"}
+                      </button>
+                    </div>
+                  )}
                   <div className="timer-controls">
                     <div className="duration-field">
                       <label htmlFor={`${uid}-duration`}>
@@ -1135,6 +1228,7 @@ function SessionApp({ endpoint, welcome = false }: { endpoint?: string; welcome?
                     </p>
                   )}
                 </section>
+                <MethodPicker method={method} onChoose={(id) => chooseMethod(id)} />
               </WorkspaceSection>
               <WorkspaceSection active={view} view="together">
                 {room && (
@@ -1223,7 +1317,13 @@ function SessionApp({ endpoint, welcome = false }: { endpoint?: string; welcome?
                   </aside>
                 )}
               </WorkspaceSection>
-              <WorkspaceSection active={view} view="study">
+              <WorkspaceSection active={view} view="study" className="study-desk">
+                <MethodTool
+                  method={method}
+                  elapsedMs={Math.floor((timer.durationMs - remaining) / 1000) * 1000}
+                  durationMs={timer.durationMs}
+                  topics={classTopics}
+                />
                 <section className="intention-surface" aria-labelledby={`${uid}-intention-title`}>
                   <div>
                     <p className="eyebrow">{c("intentionEyebrow", "ONE SMALL COMMITMENT")}</p>
@@ -1427,6 +1527,7 @@ function SessionApp({ endpoint, welcome = false }: { endpoint?: string; welcome?
               </section>
             </WorkspaceSection>
             <WorkspaceSection active={view} view="progress">
+              <ProgressOverview />
               <CompletedSessions changeToken={completion?.id ?? ""} />
               <PrivateReview
                 commitment={draft}
@@ -1459,6 +1560,7 @@ function SessionApp({ endpoint, welcome = false }: { endpoint?: string; welcome?
                   Retry party connection
                 </button>
               )}
+              <ClassBuilder />
             </WorkspaceSection>
           </main>
           <footer>
@@ -1501,6 +1603,8 @@ function SessionApp({ endpoint, welcome = false }: { endpoint?: string; welcome?
           locked={lockIn}
           firstVisit={completionFirst}
           storageError={storageError}
+          breakMinutes={breakOffer}
+          onBreak={startBreak}
           onClose={() => setCompletion(null)}
         />
       </div>

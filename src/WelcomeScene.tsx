@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type ReactNode, type CSSProperties } from 
 import { useNaturalMotion } from "./naturalMotion.js";
 import { windSeed } from "./openScenery.js";
 import { usePrivateStorage } from "./privateStorage.js";
+import { CLASS_HASH } from "./classLink.js";
 export function useWelcome(enabled: boolean) {
   const storage = usePrivateStorage();
   const [returning, setReturning] = useState(() => {
@@ -15,7 +16,8 @@ export function useWelcome(enabled: boolean) {
     () =>
       enabled &&
       !new URL(window.location.href).searchParams.has("room") &&
-      !new URL(window.location.href).searchParams.has("view"),
+      !new URL(window.location.href).searchParams.has("view") &&
+      !window.location.hash.startsWith(CLASS_HASH),
   );
   const [leaving, setLeaving] = useState(false);
   const dismissed = useRef(false),

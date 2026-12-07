@@ -4,6 +4,8 @@ A private-first focus workspace with a personal timer, optional shared study roo
 
 ## What works in this source
 
+- **Study methods:** Pomodoro, Deep Focus, Recall, Spaced Review, Explain It, Problem Lab, Mixed Practice and Exam Practice, each with its own working tool and painted canvas room. Review cards stay in the browser.
+- **Class links:** an instructor builds a session (method, length, topics, cards) and shares it as a link. The content travels in the URL fragment, so there are no accounts, rosters or server storage.
 - **Solo focus:** adjustable 1–180 minute cycles, pause/resume/reset, completion reflection and local session history.
 - **Party rooms:** explicit creation and joining through a six-character room code or invite link, synchronized room clocks, separate personal clocks, host admission lock/removal, and opt-in intention sharing. Opening an invite or signing in does not join a room or start focus.
 - **Planning without AI:** import text/Markdown notes, derive a checklist from unfinished tasks, edit/reorder steps, use a step as a private intention, and save/resume derived plan copies. Context-only notes receive a labelled review scaffold, not invented completed work. Pasted external plans and generic editable session templates also work offline.

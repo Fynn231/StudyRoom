@@ -5,7 +5,7 @@ const sections = [
   {
     name: "Start",
     title: "One small goal, then a little focus.",
-    text: "Write your intention. Plan session can suggest a checklist; review it before using it. Start focus is always your choice.",
+    text: "Pick a study method under the timer and write your intention. Plan session can suggest a checklist; review it before using it. Start focus is always your choice.",
     actions: [
       ["Write an intention", ".intention-surface textarea"],
       ["Read the full guide", ".help-panel"],
@@ -52,7 +52,7 @@ const sections = [
   {
     name: "Privacy",
     title: "Keep private work private.",
-    text: "Room members do not receive your notes, unshared drafts or account tokens. AI sends your submitted intention or selected excerpts to the provider. Saved plans stay in this browser, not encrypted, unless you turn on progress sync, which also stores them in your account. The separate account-schedule save requires explicit approval and configured Supabase storage.",
+    text: "Room members do not receive your notes, unshared drafts or account tokens. AI sends your submitted intention or selected excerpts to the provider. Saved plans stay in this browser, not encrypted, unless you turn on progress sync, which also stores them in your account. Review cards always stay in this browser and are never synced. A class link carries its text inside the link itself, so anyone who has it can read it. The separate account-schedule save requires explicit approval and configured Supabase storage.",
     actions: [["Privacy and full instructions", ".help-panel"]],
   },
 ] as const;
