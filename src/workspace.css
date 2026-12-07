@@ -1076,3 +1076,40 @@ details[open] > summary[data-hint]::after {
     radial-gradient(circle, #7d9cff66, transparent 55%),
     repeating-conic-gradient(from 8deg, #e4ecffaa 0 1.5deg, transparent 2deg 31deg);
 }
+.ambience-panel .track-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  gap: 10px;
+}
+.ambience-panel .track-option {
+  display: block;
+  min-width: 0;
+  padding: 12px 14px;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.ambience-panel .track-option small {
+  display: block;
+  margin-top: 4px;
+  font-weight: 400;
+}
+.ambience-panel .track-option[aria-pressed="true"] {
+  border: 2px solid var(--accent);
+  padding: 11px 13px;
+}
+.ambience-panel .own-audio {
+  margin-block: 14px;
+}
+.ambience-panel .own-audio input {
+  display: block;
+  max-width: 100%;
+  margin-block: 6px;
+}
+.ambience-panel .sound-mix {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 12px 24px;
+}
+.ambience-panel .sound-layer input[type="range"] {
+  width: 100%;
+}

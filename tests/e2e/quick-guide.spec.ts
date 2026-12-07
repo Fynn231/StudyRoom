@@ -29,7 +29,7 @@ test("upfront guide tabs support keyboard, open the right tool, and preserve pri
   await visitWorkspace(page, "Guide");
   await tabs.getByRole("tab", { name: "Music", exact: true }).click();
   await page.getByRole("button", { name: "Open music", exact: true }).click();
-  await expect(page.locator(".music-panel")).toHaveAttribute("open", "");
+  await expect(page.locator(".ambience-panel")).toBeFocused();
   await visitWorkspace(page, "Guide");
   await tabs.getByRole("tab", { name: "Privacy", exact: true }).click();
   await expect(page.getByRole("tabpanel")).toContainText("not encrypted");

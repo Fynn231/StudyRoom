@@ -25,10 +25,6 @@ for (const width of [1280, 390])
     page,
   }, info) => {
     await page.setViewportSize({ width, height: 900 });
-    const statusCalls: string[] = [];
-    page.on("request", (r) => {
-      if (r.url().includes("/api/music/status")) statusCalls.push(r.url());
-    });
     // The newer plan is finished, so the unfinished one is offered.
     await page.addInitScript(
       (plans) => {
@@ -70,17 +66,10 @@ for (const width of [1280, 390])
       "Synthetic chapter",
     );
 
-    expect(statusCalls, "Spotify is not checked before Music is visited").toEqual([]);
     await visitWorkspace(page, "Music");
     await expect(page.getByRole("button", { name: "Stop room audio", exact: true })).toBeVisible();
-    await expect(page.getByRole("button", { name: "Connect Spotify", exact: true })).toBeVisible();
-    await expect.poll(() => statusCalls.length).toBeGreaterThan(0);
+    await expect(page.getByRole("button", { name: /Late Library/ })).toBeVisible();
     await accessible();
     expect(await fits()).toBe(true);
     await page.screenshot({ path: info.outputPath("music.png"), fullPage: true });
-    // A panel someone closes stays closed.
-    await page.locator(".music-panel > summary").click();
-    await visitWorkspace(page, "Study");
-    await visitWorkspace(page, "Music");
-    await expect(page.locator(".music-panel")).not.toHaveAttribute("open", "");
   });

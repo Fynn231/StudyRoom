@@ -54,13 +54,6 @@ test('deliberate keyboard reveal never autoloads a provider; explicit exit prese
   assert.equal(v.container.querySelector('iframe'),null);
 });
 
-test('locked player instructions describe the real keyboard return, not a retired button', async t => {
-  const v=await setup(t,'1');
-  const text=v.container.querySelector('.music-panel')!.textContent!;
-  assert.doesNotMatch(text,/Exit Lock In Mode/);
-  assert.match(text,/N five times/);
-});
-
 test('five N exits only locked mode; L never exits and N never enters', async t => {
   const v=await setup(t);
   for(const key of ['n','l','l','n']) {

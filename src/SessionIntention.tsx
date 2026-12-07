@@ -1,3 +1,4 @@
+import { builtInSteps, shareMinutes } from "./builtInPlan.js";
 import { useEffect, useId, useRef, useState } from "react";
 import { editableRoadmap, applyRoadmapEdits, type Roadmap } from "./roadmap.js";
 import { PlanStepEditor, validPlanSteps } from "./PlanStepEditor.js";
@@ -40,6 +41,24 @@ function intentionRoadmap(choice: Assistance, minutes: number | null): Roadmap {
       source: { file: "", fileIndex: 0, heading: "", line: 0, excerpt: "" },
       instructions: choice === "Steps" ? "" : checkpoints[i],
       minutes: choice === "Time allocation" ? allocations[i] : null,
+    })),
+  };
+}
+function fallbackRoadmap(goal: string, choice: Assistance, minutes: number): Roadmap {
+  const steps = builtInSteps(goal);
+  if (!steps) return intentionRoadmap(choice, minutes);
+  const times = shareMinutes(steps, minutes);
+  return {
+    draft: true,
+    omitted: 0,
+    steps: times.map((time, i) => ({
+      id: crypto.randomUUID(),
+      title: steps[i].title,
+      status: "todo",
+      kind: "draft",
+      source: { file: "", fileIndex: 0, heading: "", line: 0, excerpt: "" },
+      instructions: choice === "Steps" ? "" : steps[i].checkpoint,
+      minutes: choice === "Time allocation" ? time : null,
     })),
   };
 }
@@ -172,9 +191,22 @@ export function SessionIntention({
     const version = revision.current;
     const current = () =>
       active.current === controller && !controller.signal.aborted && revision.current === version;
+    // A first plan should never end in a dead end; a refinement keeps what you have.
+    const offerBuiltIn = () => {
+      if (refine) return;
+      setCandidate({
+        roadmap: fallbackRoadmap(goal, choice, availableMinutes),
+        basis: goal,
+        budget: choice === "Time allocation" ? availableMinutes : null,
+        kind: "deterministic",
+        label: "Built-in study plan · made on this device, not AI",
+        revision: version,
+      });
+    };
     const timeout = setTimeout(() => {
       if (current()) {
         cancel();
+        offerBuiltIn();
         setError(
           "AI timed out. Your plan is unchanged. Paste a brief to derive a local checklist.",
         );
@@ -210,7 +242,7 @@ export function SessionIntention({
       if (!response.ok)
         throw Error(
           response.status === 429
-            ? "Free AI is busy or rate-limited. Your current plan is unchanged. Wait a minute and retry; manual planning remains available."
+            ? "Free AI is busy or rate-limited right now. Your current plan is unchanged; you can try AI again later."
             : response.status === 503
               ? "Free AI is unavailable. Your current plan is unchanged. Manual planning remains available; no paid fallback is enabled."
               : "Unavailable",
@@ -241,6 +273,7 @@ export function SessionIntention({
           revision: version,
         });
     } catch (e) {
+      if (current()) offerBuiltIn();
       if (current())
         setError(
           e instanceof Error && e.message.startsWith("Free AI ")

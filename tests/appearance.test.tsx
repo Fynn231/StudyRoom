@@ -1,8 +1,4 @@
-import {
-  openMusicControls,
-  visibleFireEvent,
-  visitWorkspace,
-} from "./workspace-navigation-helpers.js";
+import { chooseMusic, visibleFireEvent, visitWorkspace } from "./workspace-navigation-helpers.js";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import React from "react";
@@ -206,13 +202,7 @@ test("reset restores white-to-sage without erasing notes, music, saved history, 
   fireEvent.click(
     (visitWorkspace(q, "progress"), q.getByRole("button", { name: "New private session" })),
   );
-  openMusicControls(q, fireEvent);
-  fireEvent.change(q.getByLabelText("Spotify link"), {
-    target: { value: "https://open.spotify.com/track/0123456789ABCDEFGHIJKL" },
-  });
-  fireEvent.click(
-    (visitWorkspace(q, "music"), q.getByRole("button", { name: "Select music link" })),
-  );
+  const musicKept = chooseMusic(q, fireEvent);
   visitWorkspace(q, "plan");
   fireEvent.click(q.getByText("Goals / notes", { selector: "summary" }));
   fireEvent.change(q.getByLabelText("Choose Markdown notes"), {
@@ -240,9 +230,7 @@ test("reset restores white-to-sage without erasing notes, music, saved history, 
   fireEvent.click(q.getByRole("button", { name: "Reset appearance to white and sage" }));
   assert.equal(view.container.querySelector<HTMLElement>(".room-backdrop")!.style.background, "");
   assert.ok(q.getByText("Synthetic imported task"));
-  assert.ok(
-    (visitWorkspace(q, "music"), q.getByRole("link", { name: "Open in Spotify (new tab)" })),
-  );
+  musicKept();
   assert.ok(q.getByText("Private history (1)", { selector: "summary" }));
   assert.ok((visitWorkspace(q, "study"), q.getByRole("button", { name: "Pause focus" })));
   assert.equal(
@@ -251,7 +239,7 @@ test("reset restores white-to-sage without erasing notes, music, saved history, 
   );
   assert.equal((q.getByLabelText("First custom color") as HTMLInputElement).value, "#ffffff");
   assert.equal(dom.window.localStorage.getItem("studyroom.private-history.v1"), stored);
-  assert.equal(dom.window.localStorage.length, 1);
+  assert.equal(dom.window.localStorage.length, 2);
   assert.deepEqual(
     [".goal-source", ".selected-music", ".private-review", '[role="timer"]'].map((selector) =>
       view.container.querySelector(selector),

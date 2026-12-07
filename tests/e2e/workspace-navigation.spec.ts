@@ -18,7 +18,7 @@ test("distinct pages retain live timer, intention and music owners; history work
   await page.locator('[data-action="start"]').click();
   await page.evaluate(() => {
     (window as any).retainedTimer = document.querySelector('[role="timer"]');
-    (window as any).retainedMusic = document.querySelector(".music-panel");
+    (window as any).retainedMusic = document.querySelector(".ambience-panel");
   });
   const nav = page.getByRole("navigation", { name: "Workspace" });
   await nav.getByRole("link", { name: "Plan", exact: true }).click();
@@ -37,7 +37,7 @@ test("distinct pages retain live timer, intention and music owners; history work
     await page.evaluate(
       () =>
         (window as any).retainedTimer === document.querySelector('[role="timer"]') &&
-        (window as any).retainedMusic === document.querySelector(".music-panel"),
+        (window as any).retainedMusic === document.querySelector(".ambience-panel"),
     ),
   ).toBe(true);
   expect(mutations).toEqual([]);
@@ -169,17 +169,9 @@ test("expanded Plan fits the 320px client viewport without mobile widening", asy
   expect(geometry.scroll).toBe(geometry.client);
 });
 
-test("Music headings retain a complete hierarchy when playback options are expanded", async ({
-  page,
-}) => {
+test("Music headings retain a complete hierarchy", async ({ page }) => {
   await page.goto("/?view=music");
-  const panel = page.locator(".music-panel");
-  if ((await panel.getAttribute("open")) === null) await panel.locator(":scope > summary").click();
-  for (let pass = 0; pass < 3; pass++)
-    for (const details of await panel.locator("details:visible").all())
-      if ((await details.getAttribute("open")) === null)
-        await details.locator(":scope > summary").click();
-  await expect(page.locator(".spotify-device-player h3")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Choose your music" })).toBeVisible();
   const levels = await page
     .getByRole("heading")
     .evaluateAll((headings) => headings.map((heading) => Number(heading.tagName.slice(1))));

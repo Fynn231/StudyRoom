@@ -56,22 +56,19 @@ export function visibleFireEvent(events: typeof import("@testing-library/react")
   });
 }
 
-export function openMusicControls(
+export function chooseMusic(
   q: ReturnType<typeof within>,
   events: typeof import("@testing-library/react").fireEvent,
 ) {
   visitWorkspace(q, "music");
-  const summary = q.getByText("Add a playlist or Spotify link", {
-    selector: "summary",
-  }) as HTMLElement;
-  const custom = summary.closest("details") as HTMLDetailsElement | null;
-  const panel = summary.closest(".music-panel") as HTMLDetailsElement | null;
-  assert.ok(custom && panel);
-  if (!panel.open) events.click(panel.querySelector(":scope > summary")!);
-  assert.ok(panel.open, "the outer Music disclosure must be open");
-  if (!custom.open) events.click(summary);
-  assert.ok(custom.open, "the custom Spotify disclosure must be open");
-  assertVisibleControl(q.getByLabelText("Spotify link"));
+  events.click(q.getByRole("button", { name: /Late Library/ }));
+  return () => {
+    visitWorkspace(q, "music");
+    assert.equal(
+      q.getByRole("button", { name: /Late Library/ }).getAttribute("aria-pressed"),
+      "true",
+    );
+  };
 }
 
 // Existing one-page scenarios explicitly visit the real destination before querying it.

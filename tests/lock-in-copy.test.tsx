@@ -39,7 +39,8 @@ test('locked mode centralizes title, brand, headings, controls and panel names',
   assert.equal(v.container.querySelector('.intention-surface h2')!.textContent, 'Current directive');
   assert.equal(v.q.getByLabelText('Primary objective').tagName, 'TEXTAREA');
   const summaries = [...v.container.querySelectorAll('summary')].map(s => s.textContent);
-  for (const label of ['Protocol brief', 'Atmosphere', 'Soundtrack', 'Protect your focus', 'Intel / notes', 'Archived missions']) assert.ok(summaries.includes(label), label);
+  for (const label of ['Protocol brief', 'Atmosphere', 'Protect your focus', 'Intel / notes', 'Archived missions']) assert.ok(summaries.includes(label), label);
+  assert.equal(v.container.querySelector('.ambience-panel .eyebrow')!.textContent, 'Soundtrack');
   assert.ok(summaries.includes('Exit Lock In Mode') === false, 'exit is a button, not a summary');
   assert.equal(v.q.queryByRole('button', { name: 'Exit Lock In Mode' }), null, 'desktop exit uses five N or Escape');
 });
