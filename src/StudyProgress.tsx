@@ -134,9 +134,11 @@ export function StudyProgress({
     return () => window.removeEventListener("storage", listener);
   }, []);
   useEffect(() => {
-    const resume = () => {
+    const resume = (event: Event) => {
       const values = read();
-      if (values?.length) setActive([...values].sort((a, b) => b.updatedAt - a.updatedAt)[0]);
+      const chosen = values?.find((p) => p.id === (event as CustomEvent<string>).detail);
+      if (values?.length)
+        setActive(chosen ?? [...values].sort((a, b) => b.updatedAt - a.updatedAt)[0]);
     };
     window.addEventListener("studyroom:resume-last-plan", resume);
     return () => window.removeEventListener("studyroom:resume-last-plan", resume);
@@ -252,6 +254,7 @@ export function StudyProgress({
         }}
       >
         <summary
+          data-hint="Plans you kept, ready to continue"
           onClick={() => {
             if (!loaded.current) read();
           }}
@@ -333,7 +336,6 @@ export function StudyProgress({
                   Delete saved plan
                 </button>
               </div>
-              <small>Local ID: {p.id}</small>
             </li>
           ))}
         </ul>

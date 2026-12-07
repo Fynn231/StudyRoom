@@ -128,10 +128,6 @@ for (const [name, width, height] of [
     // Match the existing delivery helper: manual Silent prevents provider-owned
     // iframe markup from being confused with an app accessibility regression.
     await visitWorkspace(page, "Music");
-    await page
-      .locator("summary")
-      .filter({ hasText: /^Music$/ })
-      .click();
     await page.getByLabel("Silent mode", { exact: true }).check();
     await visitWorkspace(page, "Study");
     await page.locator("main").focus();

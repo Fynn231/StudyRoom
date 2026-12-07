@@ -34,7 +34,7 @@ export function HybridPlanner({ availableMinutes = 25 }: { availableMinutes?: nu
         if (e.currentTarget.open) model.initialize();
       }}
     >
-      <summary>Plan tasks &amp; deadlines</summary>
+      <summary data-hint="Fit your work into the time you have">Plan tasks &amp; deadlines</summary>
       <p>
         Get a useful schedule without AI. Enter remaining work, deadlines and available time.
         Priority 3 is highest; difficulty 5 is hardest. Deadlines use your device’s time zone.

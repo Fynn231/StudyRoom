@@ -24,7 +24,7 @@ test("failed audio stays unavailable across automatic preparation until explicit
     return (
       <>
         <button onClick={room.prepare}>Continue preparation</button>
-        <Ambience room={room} onWelcome={() => {}} />
+        <Ambience room={room} />
       </>
     );
   }
@@ -49,7 +49,7 @@ test("failed audio stays unavailable across automatic preparation until explicit
 
 function Host() {
   const room = useRoomAmbience(false);
-  return <Ambience room={room} onWelcome={() => {}} />;
+  return <Ambience room={room} />;
 }
 test("room audio attempts default autoplay on mount without a manual Play", async () => {
   const dom = new JSDOM("<!doctype html><body></body>", { url: "http://localhost" });

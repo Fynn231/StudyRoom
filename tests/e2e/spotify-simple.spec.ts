@@ -85,14 +85,6 @@ test("Spotify has one main control, opens consent directly, and plays a newly se
     .click();
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await visitWorkspace(page, "Music");
-  await page
-    .locator("summary")
-    .filter({ hasText: /^Music$/ })
-    .click();
-  await page
-    .locator("summary")
-    .filter({ hasText: /^Account-connected playback$/ })
-    .click();
   const panel = page
     .locator(".music-custom")
     .filter({ has: page.locator(".spotify-device-player") });

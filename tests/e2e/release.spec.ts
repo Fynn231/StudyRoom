@@ -20,10 +20,14 @@ async function summary(page: Page, name: string) {
   if (name === "Music") await visitWorkspace(page, "Music");
   if (name === "Goals / notes" || name === "Saved study plans") await visitWorkspace(page, "Plan");
   if (name === "Completed sessions") await visitWorkspace(page, "Progress");
-  await page
-    .locator("summary")
-    .filter({ hasText: new RegExp(`^${name}$`) })
-    .click();
+  const target = page.locator("summary").filter({ hasText: new RegExp(`^${name}$`) });
+  // The Music page opens its player controls on arrival.
+  if (
+    ["Music", "Your Spotify"].includes(name) &&
+    (await target.evaluate((el) => (el.parentElement as HTMLDetailsElement).open))
+  )
+    return;
+  await target.click();
 }
 async function silent(page: Page) {
   await summary(page, "Music");
@@ -392,7 +396,7 @@ test("music and AI: honest unavailable states, manual provider controls, pasted 
   expect(await player.getAttribute("src")).not.toContain("autoplay=1");
   await page.getByRole("button", { name: "Unload Spotify player", exact: true }).click();
   await expect(player).toHaveCount(0);
-  await summary(page, "Account-connected playback");
+  await summary(page, "Your Spotify");
   await expect(page.getByRole("button", { name: "Connect Spotify", exact: true })).toBeDisabled();
   await expect(page.locator('script[src*="sdk.scdn.co"]')).toHaveCount(0);
   await page.getByLabel("Apple Music", { exact: true }).check();

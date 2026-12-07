@@ -55,9 +55,12 @@ const load = (storage: Storage): MusicPrefs => {
 export function Music({
   lockIn = false,
   activation = 0,
+  visible = false,
 }: {
   lockIn?: boolean;
   activation?: number;
+  /** The Music page is showing. Its first visit opens the player controls. */
+  visible?: boolean;
 }) {
   const storage = usePrivateStorage();
   const c = useCopy();
@@ -93,6 +96,15 @@ export function Music({
     if (panel.current) panel.current.open = true;
   }, [activation]);
 
+  // Connection status is checked only once someone actually visits this page.
+  const [visited, setVisited] = useState(visible);
+  useEffect(() => {
+    if (visible) setVisited(true);
+  }, [visible]);
+  useEffect(() => {
+    if (visited && panel.current) panel.current.open = true;
+  }, [visited]);
+
   function chooseProvider(next: MusicProvider) {
     const value: MusicPrefs = { ...prefs, provider: next };
     setPrefs(value);
@@ -120,13 +132,9 @@ export function Music({
 
   return (
     <details ref={panel} className="optional-panel music-panel">
-      <summary>{c("musicSummary", "Music")}</summary>
-      <p className="quiet-note">
-        Official provider player · press Play manually. Loading contacts the provider, not our room.
-        Study notes and tasks never go to music providers; music and account permissions never go to
-        peers. Playback, previews and full-track access depend on the provider, your sign-in,
-        session and browser.
-      </p>
+      <summary data-hint="Use your own Spotify or Apple Music">
+        {c("musicSummary", "Music")}
+      </summary>
       <div className="music-provider" role="radiogroup" aria-label="Music provider">
         {(
           [
@@ -149,7 +157,7 @@ export function Music({
       </div>
       {provider !== "silent" && accountKind === "guest" && (
         <SignInPrompt>
-          Paste a Spotify or Apple Music link above to play it here as a guest. Sign in to connect
+          Paste a Spotify or Apple Music link below to play it here as a guest. Sign in to connect
           your account for full playback controls.
         </SignInPrompt>
       )}
@@ -157,7 +165,7 @@ export function Music({
         <ConnectedMusic
           key={provider}
           provider={provider}
-          expanded={lockIn}
+          expanded={lockIn || visited}
           embeddedActive={!!active}
           selection={selected ?? active?.url ?? saved}
           onEnable={() => {
@@ -219,7 +227,7 @@ export function Music({
               player.
             </p>
           )}
-          <details className="music-custom">
+          <details className="music-custom" open={accountKind === "guest"}>
             <summary>Add a playlist or Spotify link</summary>
             <form
               onSubmit={(e) => {
@@ -338,7 +346,7 @@ export function Music({
               <button onClick={() => setLoaded(null)}>Unload Apple Music player</button>
             </div>
           )}
-          <details className="music-custom music-custom-apple">
+          <details className="music-custom music-custom-apple" open={accountKind === "guest"}>
             <summary>Choose an Apple Music link</summary>
             <form
               onSubmit={(e) => {
@@ -408,11 +416,20 @@ export function Music({
           </p>
         )}
       </div>
-      <p className="quiet-note">
-        Preferences stay in this browser. Playback stays personal. Listening status is shared only
-        when you explicitly choose to share it with your room. Preferences save provider choices and
-        links only, never account tokens or secrets.
-      </p>
+      <details className="music-custom">
+        <summary>Playback and privacy</summary>
+        <p className="quiet-note">
+          Official provider player · press Play manually. Loading contacts the provider, not our
+          room. Study notes and tasks never go to music providers; music and account permissions
+          never go to peers. Playback, previews and full-track access depend on the provider, your
+          sign-in, session and browser.
+        </p>
+        <p className="quiet-note">
+          Preferences stay in this browser. Playback stays personal. Listening status is shared only
+          when you explicitly choose to share it with your room. Preferences save provider choices
+          and links only, never account tokens or secrets.
+        </p>
+      </details>
     </details>
   );
 }

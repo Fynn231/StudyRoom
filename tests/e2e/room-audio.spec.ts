@@ -42,8 +42,6 @@ const entry = (page: Page) =>
   page.getByRole("button", { name: /^Continue (?:to Study Room|last session)$/ });
 async function panel(page: Page) {
   await visitWorkspace(page, "Music");
-  if (!(await page.locator(".ambience-panel").evaluate((e) => (e as HTMLDetailsElement).open)))
-    await page.locator(".ambience-panel > summary").click();
 }
 async function gain(page: Page) {
   return page.evaluate(() => (window as any).__roomAudio.master.gain.value);

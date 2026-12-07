@@ -984,3 +984,79 @@ footer {
   margin: 10px 0 0;
   font-size: 0.9rem;
 }
+/* Says what a closed tool is for, without changing its name. */
+summary[data-hint]::after {
+  content: attr(data-hint);
+  display: block;
+  margin: 4px 0 0 16px;
+  color: var(--muted);
+  font-size: 0.85rem;
+  font-weight: 400;
+}
+details[open] > summary[data-hint]::after {
+  display: none;
+}
+.plan-start {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
+  gap: 14px;
+  margin-bottom: 14px;
+}
+.plan-start-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+  min-width: 0;
+  padding: 22px 28px;
+  color: var(--ink);
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+}
+.plan-start-card p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.plan-start-card :is(textarea, progress) {
+  width: 100%;
+}
+.plan-start-card progress {
+  height: 8px;
+  accent-color: var(--accent);
+}
+.plan-start-card button {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.plan-start-label {
+  font-weight: 600;
+}
+.plan-start-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 16px;
+}
+.room-backdrop .workspace-section:not([hidden]) .music-page {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr));
+  align-items: start;
+  gap: 14px;
+  margin-bottom: 14px;
+  padding: 0;
+  background: none;
+  border: 0;
+}
+.workspace-tools.music-page > * {
+  min-width: 0;
+  margin: 0;
+  padding: 22px 28px;
+  color: var(--ink);
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+}
+.spotify-listening-setup {
+  margin-bottom: 14px;
+}

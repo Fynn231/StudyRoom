@@ -55,7 +55,7 @@ test("only fresh owner playback stops room output; pause never resumes and old a
         <button onClick={() => room.change({ volume: 0.17, rain: true, rainVolume: 0.23 })}>
           Choose rain
         </button>
-        <Ambience room={room} onWelcome={() => {}} />
+        <Ambience room={room} />
         <SpotifyPresence />
         <ListeningCard track={fixture()} />
       </>
