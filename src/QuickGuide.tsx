@@ -25,7 +25,7 @@ const sections = [
   {
     name: "Music",
     title: "Bring your own soundtrack.",
-    text: "Pick a lo-fi, strings or piano loop, layer rain, fire, waves or café sound over it, or add your own audio files. Your files stay in this browser.",
+    text: "Pick a lo-fi, orchestral or piano track, layer rain, fire, waves or café sound over it, or add your own audio files. Your files stay in this browser.",
     actions: [["Open music", ".ambience-panel"]],
   },
   {

@@ -10,7 +10,7 @@ A private-first focus workspace with a personal timer, optional shared study roo
 - **Party rooms:** explicit creation and joining through a six-character room code or invite link, synchronized room clocks, separate personal clocks, host admission lock/removal, and opt-in intention sharing. Opening an invite or signing in does not join a room or start focus.
 - **Planning without AI:** import text/Markdown notes, derive a checklist from unfinished tasks, edit/reorder steps, use a step as a private intention, and save/resume derived plan copies. Context-only notes receive a labelled review scaffold, not invented completed work. Pasted external plans and generic editable session templates also work offline.
 - **Presentation:** customizable colors, animated decor, reduced-motion support, optional focus sounds, a quieter Lock In view and alternative atmospheres.
-- **Music and room sound:** original lo-fi, strings and piano loops generated in the browser, layered ambience (rain, ocean, fireplace, forest, café, wind, brown noise), and your own audio files, which stay on your device.
+- **Music and room sound:** free-to-use lo-fi, orchestral and piano recordings ([credits](public/audio/CREDITS.md)), layered ambience (rain, ocean, fireplace, forest, café, wind, brown noise), and your own audio files, which stay on your device.
 
 ## Architecture and privacy
 

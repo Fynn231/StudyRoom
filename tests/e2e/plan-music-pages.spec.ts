@@ -68,7 +68,7 @@ for (const width of [1280, 390])
 
     await visitWorkspace(page, "Music");
     await expect(page.getByRole("button", { name: "Stop room audio", exact: true })).toBeVisible();
-    await expect(page.getByRole("button", { name: /Late Library/ })).toBeVisible();
+    await expect(page.getByRole("button", { name: /Morning Mood/ })).toBeVisible();
     await accessible();
     expect(await fits()).toBe(true);
     await page.screenshot({ path: info.outputPath("music.png"), fullPage: true });

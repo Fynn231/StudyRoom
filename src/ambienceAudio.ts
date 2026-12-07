@@ -1,4 +1,4 @@
-import { ORIGINAL_SOUNDTRACK_URL, TRACKS, compose, type Score } from "./musicTracks.js";
+import { ORIGINAL_SOUNDTRACK_URL, TRACKS } from "./musicTracks.js";
 import { loadOwnFile } from "./ownAudio.js";
 import { createAmbienceGraph } from "./rain.js";
 import { soundscape, type SoundscapeId } from "./soundscapes.js";
@@ -11,27 +11,10 @@ function toBuffer(context: BaseAudioContext, data: Float32Array) {
   buffer.getChannelData(0).set(data);
   return buffer;
 }
-// Writing a loop takes a second or two, so it happens off the main thread where it can.
-function composeAway(score: Score): Promise<Float32Array> {
-  if (typeof Worker === "undefined") return compose(score);
-  return new Promise((resolve, reject) => {
-    const worker = new Worker(new URL("./composeWorker.ts", import.meta.url), { type: "module" });
-    worker.onmessage = ({ data }) => {
-      worker.terminate();
-      resolve(data as Float32Array);
-    };
-    worker.onerror = () => {
-      worker.terminate();
-      reject(Error("Music could not be prepared"));
-    };
-    worker.postMessage(score);
-  });
-}
 async function loadTrack(id: string, context: BaseAudioContext, signal: AbortSignal) {
   if (id.startsWith("own:")) return context.decodeAudioData(await loadOwnFile(id.slice(4)));
-  const score = TRACKS.find((track) => track.id === id)?.score;
-  if (score) return toBuffer(context, await composeAway(score));
-  const response = await fetch(ORIGINAL_SOUNDTRACK_URL, { signal });
+  const url = TRACKS.find((track) => track.id === id)?.url ?? ORIGINAL_SOUNDTRACK_URL;
+  const response = await fetch(url, { signal });
   if (!response.ok) throw Error("Soundtrack unavailable");
   return context.decodeAudioData(await response.arrayBuffer());
 }
