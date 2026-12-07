@@ -12,6 +12,9 @@ export const PRESETS = [
   { name: "Juliette", colors: ["#ffe6a3", "#8faa78"] },
   { name: "Moon Garden", colors: ["#b9c8da", "#283e50"] },
   { name: "Autumn Letters", colors: ["#f3d5a3", "#925743"] },
+  { name: "Winter Window", colors: ["#e8f1fa", "#6c87a8"] },
+  { name: "Spring Blossom", colors: ["#fde4ec", "#8fb996"] },
+  { name: "Summer Meadow", colors: ["#c9ecff", "#e9d46a"] },
 ] as const;
 
 export type AppearancePreference = {

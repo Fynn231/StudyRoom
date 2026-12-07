@@ -6,13 +6,16 @@ import type { SceneName } from "./ThemeScene.js";
 import { PRESETS, useSavedAppearance } from "./appearancePreference.js";
 export { PRESETS } from "./appearancePreference.js";
 
-const SCENE_HINTS: Record<SceneName, string> = {
+const SCENE_HINTS: Partial<Record<SceneName, string>> = {
   seeds: "More seeds take flight as you focus.",
   sunset: "The sun sets over the length of your session.",
   mist: "The mist clears and the lavender blooms as you focus.",
   tide: "The tide comes in as your timer runs down.",
   fireflies: "More fireflies light up the longer you focus.",
   embers: "The hearth burns warmer as you focus.",
+  snow: "Snow settles deeper the longer you focus.",
+  blossom: "The branches fill with blossom as you focus.",
+  meadow: "The sunflowers stand taller as you focus.",
 };
 export type FlowerEffect =
   | "none"
@@ -42,9 +45,27 @@ const EFFECT_THEMES: Record<
   "Forest Study": scene("fireflies", "Fireflies"),
   Rosewood: scene("embers", "Glowing embers"),
   "Blue Hour": { still: "water-static", moving: "water-ripples", label: "Water ripples" },
-  Juliette: { still: "static", moving: "falling", label: "Falling flowers" },
-  "Moon Garden": { still: "moon-static", moving: "moon-falling", label: "Drifting moonlight" },
-  "Autumn Letters": { still: "leaves-static", moving: "leaves-falling", label: "Falling leaves" },
+  Juliette: {
+    still: "static",
+    moving: "falling",
+    label: "Falling flowers",
+    hint: "Dahlias open along the edges as you focus.",
+  },
+  "Moon Garden": {
+    still: "moon-static",
+    moving: "moon-falling",
+    label: "Drifting moonlight",
+    hint: "The moon rises and fills while moonflowers open.",
+  },
+  "Autumn Letters": {
+    still: "leaves-static",
+    moving: "leaves-falling",
+    label: "Falling leaves",
+    hint: "The boughs let go and the leaf pile grows as you focus.",
+  },
+  "Winter Window": scene("snow", "Falling snow"),
+  "Spring Blossom": scene("blossom", "Drifting petals"),
+  "Summer Meadow": scene("meadow", "Summer breeze"),
 };
 
 export function Appearance({

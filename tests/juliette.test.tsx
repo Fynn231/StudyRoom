@@ -6,7 +6,7 @@ import { JSDOM } from 'jsdom';
 import { App } from '../src/App.js';
 import { PRESETS } from '../src/Appearance.js';
 
-test('ten labeled preview presets include private Juliette flowers with explicit bounded on/off and cleanup', async t => {
+test('thirteen labeled preview presets include private Juliette flowers with explicit bounded on/off and cleanup', async t => {
   const dom = new JSDOM('<!doctype html><html><body></body></html>', { url: 'http://localhost' });
   Object.assign(globalThis, { window: dom.window, document: dom.window.document, HTMLElement: dom.window.HTMLElement, IS_REACT_ACT_ENVIRONMENT: true });
   const { render, fireEvent, within, cleanup } = await import('@testing-library/react');
@@ -24,8 +24,8 @@ test('ten labeled preview presets include private Juliette flowers with explicit
   }) as typeof dom.window.document.removeEventListener;
   const view = render(<App />), q = within(view.container);
   fireEvent.click(q.getByText('Appearance', { selector: 'summary' }));
-  assert.equal(PRESETS.length, 10);
-  assert.equal(view.container.querySelectorAll('.preset-swatch').length, 10);
+  assert.equal(PRESETS.length, 13);
+  assert.equal(view.container.querySelectorAll('.preset-swatch').length, 13);
   const timer = (visitWorkspace(q, "study"), q.getByRole('timer')), draft = q.getByLabelText('Your session intention');
   fireEvent.change(draft, { target: { value: 'Synthetic flowers draft' } });
   fireEvent.click((visitWorkspace(q, "study"), q.getByRole('button', { name: 'Start focus' })));

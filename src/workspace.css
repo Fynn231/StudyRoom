@@ -1060,3 +1060,19 @@ details[open] > summary[data-hint]::after {
 .spotify-listening-setup {
   margin-bottom: 14px;
 }
+.atmosphere-preview[data-preview="event-horizon"]::after {
+  background:
+    radial-gradient(circle, #000 0 22%, #ffd09a 25%, transparent 34%),
+    linear-gradient(170deg, transparent 44%, #ff9a4dcc 50%, transparent 57%);
+}
+.atmosphere-preview[data-preview="midnight-rain"]::after {
+  background:
+    radial-gradient(circle at 20% 85%, #f6c77799 0 6px, transparent 9px),
+    radial-gradient(circle at 75% 78%, #7fb0e099 0 7px, transparent 10px),
+    repeating-linear-gradient(100deg, transparent 0 9px, #aac8eb66 10px 11px);
+}
+.atmosphere-preview[data-preview="deep-field"]::after {
+  background:
+    radial-gradient(circle, #7d9cff66, transparent 55%),
+    repeating-conic-gradient(from 8deg, #e4ecffaa 0 1.5deg, transparent 2deg 31deg);
+}

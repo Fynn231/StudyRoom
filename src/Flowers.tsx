@@ -1,6 +1,7 @@
 import { memo, useId, useRef, type CSSProperties } from "react";
 import type { FlowerEffect } from "./Appearance.js";
-import { cuppedPetalFaces, useNaturalMotion } from "./naturalMotion.js";
+import { DAHLIAS, dahliaPetals } from "./dahlia.js";
+import { useNaturalMotion } from "./naturalMotion.js";
 
 // Autumn keeps its reviewed 64-body field; Juliette and Moon retain 48 original bodies.
 export const NORMAL_SCENERY_COUNT = 64;
@@ -12,12 +13,26 @@ const SCATTER: Array<[number, number]> = Array.from({ length: NORMAL_SCENERY_COU
   return [seed(1), seed(2)];
 });
 
-const CUPPED = SCATTER.slice(0, 48).map((_, i) => cuppedPetalFaces(i));
+const BLOOMS = SCATTER.slice(0, 48).map((_, i) => {
+  const variety = DAHLIAS[i % DAHLIAS.length];
+  return { variety, petals: dahliaPetals(variety, i * 0.61) };
+});
 
 // Original five-point silhouette: softened tips alternate with deep, rounded valleys.
 // Keep this artwork independent of the existing placement and motion owner.
 const MOON_STAR =
   "M19.1 3.9 Q20 2.1 20.9 3.9 L24.2 12.8 Q24.7 13.5 25.6 13.6 L35.4 14 Q37.2 14.5 35.8 15.8 L28.2 21.5 Q27.6 22.4 27.9 23.3 L30.6 32.8 Q30.6 34.7 29 33.7 L20.9 28.2 Q20 27.8 19.1 28.2 L11 33.7 Q9.4 34.7 9.4 32.8 L12.1 23.3 Q12.4 22.4 11.8 21.5 L4.2 15.8 Q2.8 14.5 4.6 14 L14.4 13.6 Q15.3 13.5 15.8 12.8 Z";
+
+const MAPLE_LEAF =
+  "M7 33L10 26L3 23L9 20L5 12L13 14L14 6L20 12L26 2L27 12L36 8L32 17L38 21L30 24L33 31L23 29L17 36L15 30Z";
+const OAK_LEAF =
+  "M6 35C8 30 4 28 8 25C3 22 7 16 13 19C10 12 17 8 21 13C20 6 28 3 31 8C37 5 39 11 34 14C39 18 34 24 29 21C32 28 25 32 21 28C21 35 13 37 11 32Z";
+const LEAF_TONES = [
+  ["#f7c25c", "#e08a2e", "#a85a22"],
+  ["#ef8a4c", "#c2492b", "#842a1e"],
+  ["#f6d675", "#d9a033", "#97661f"],
+  ["#d9604a", "#a32f2a", "#641a1c"],
+];
 
 // Star positions for the Moon atmosphere (used only when kind === 'moon')
 const STARS: Array<{ x: number; y: number; s: number }> = [
@@ -127,17 +142,17 @@ export const Flowers = memo(function Flowers({
         >
           {kind === "flowers" ? (
             <>
-              {CUPPED[i].map((face, n) => (
+              {BLOOMS[i].petals.map((petal, n) => (
                 <path
                   key={n}
-                  d={face.d}
-                  fill={face.color}
-                  stroke={face.color}
-                  strokeWidth=".012"
+                  d={petal.d}
+                  fill={petal.fill}
+                  stroke="#5a19282e"
+                  strokeWidth=".02"
                   strokeLinejoin="round"
                 />
               ))}
-              <ellipse cx="0" cy="0" rx=".145" ry=".105" fill="#b89042" />
+              <ellipse cx="0" cy="0" rx=".145" ry=".13" fill={BLOOMS[i].variety.heart} />
             </>
           ) : kind === "moon" ? (
             <>
@@ -191,19 +206,13 @@ export const Flowers = memo(function Flowers({
             <>
               <defs>
                 <linearGradient id={`leaf-shade-${i}`} x1="0" y1="0" x2="1" y2=".8">
-                  <stop offset="0" stopColor={Math.floor(i / 2) % 2 ? "#f1bd80" : "#f6d996"} />
-                  <stop offset=".42" stopColor={Math.floor(i / 2) % 2 ? "#bd7046" : "#d5a34e"} />
-                  <stop offset=".5" stopColor="#f0c882" />
-                  <stop offset=".62" stopColor={Math.floor(i / 2) % 2 ? "#a45e3a" : "#bd853a"} />
-                  <stop offset="1" stopColor="#785035" />
+                  <stop offset="0" stopColor={LEAF_TONES[Math.floor(i / 2) % 4][0]} />
+                  <stop offset=".55" stopColor={LEAF_TONES[Math.floor(i / 2) % 4][1]} />
+                  <stop offset="1" stopColor={LEAF_TONES[Math.floor(i / 2) % 4][2]} />
                 </linearGradient>
               </defs>
               <path
-                d={
-                  Math.floor(i / 2) % 2
-                    ? "M5 34C0 13 18 4 35 5C36 25 28 39 5 34Z"
-                    : "M6 34L8 24L2 20L13 18L12 7L21 13L30 3L31 17L38 19L29 26L32 33L20 31Z"
-                }
+                d={Math.floor(i / 2) % 2 ? OAK_LEAF : MAPLE_LEAF}
                 fill={`url(#leaf-shade-${i})`}
                 stroke="#805436"
                 strokeWidth="1"

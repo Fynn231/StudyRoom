@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import type { CSSProperties } from "react";
+import { ThemeScene, type SceneName } from "./ThemeScene.js";
 
 export const ATMOSPHERES = [
   {
@@ -110,6 +111,33 @@ export const ATMOSPHERES = [
     timer: "#e9ebf0",
     accent: "#aab0b9",
   },
+  {
+    id: "event-horizon",
+    name: "Event Horizon",
+    effect: "A black hole that brightens as you focus",
+    colors: ["#030204", "#ff9a4d", "#ffe6c8"],
+    background: "#030204",
+    timer: "#ffeedb",
+    accent: "#ffb272",
+  },
+  {
+    id: "midnight-rain",
+    name: "Midnight Rain",
+    effect: "Rain on glass · the city goes to sleep",
+    colors: ["#060b16", "#7fb0e0", "#f6c777"],
+    background: "linear-gradient(180deg, #050914 0%, #0b1526 70%, #131c30 100%)",
+    timer: "#e3eefb",
+    accent: "#8fbbe8",
+  },
+  {
+    id: "deep-field",
+    name: "Deep Field",
+    effect: "Star flight that gathers speed",
+    colors: ["#02030a", "#7d9cff", "#e4ecff"],
+    background: "#02030a",
+    timer: "#e8eeff",
+    accent: "#97b0ff",
+  },
 ] as const;
 export type AtmosphereId = (typeof ATMOSPHERES)[number]["id"];
 const PREFERENCE_KEY = "studyroom.lockedAtmosphere.v1";
@@ -147,6 +175,11 @@ export function atmosphereStyle(id: AtmosphereId): CSSProperties {
     "--locked-accent": theme.accent,
   } as CSSProperties;
 }
+const PAINTED: Partial<Record<AtmosphereId, SceneName>> = {
+  "event-horizon": "horizon",
+  "midnight-rain": "rain",
+  "deep-field": "warp",
+};
 function Effect({ selected }: { selected: AtmosphereId }) {
   switch (selected) {
     case "obsidian-static":
@@ -410,10 +443,13 @@ function Effect({ selected }: { selected: AtmosphereId }) {
 export function LockedAtmosphere({
   selected,
   motion,
+  progress = 0,
 }: {
   selected: AtmosphereId;
   motion: boolean;
+  progress?: number;
 }) {
+  const painted = PAINTED[selected];
   const [hidden, setHidden] = useState(() => document.hidden);
   useEffect(() => {
     const update = () => setHidden(document.hidden);
@@ -427,8 +463,23 @@ export function LockedAtmosphere({
       data-motion={motion}
       data-paused={hidden}
       aria-hidden="true"
+      style={{ "--lock-progress": progress.toFixed(3) } as CSSProperties}
     >
-      <Effect key={selected} selected={selected} />
+      {painted ? (
+        <ThemeScene
+          key={selected}
+          className="locked-canvas"
+          scene={painted}
+          moving={motion}
+          suspended={false}
+          progress={progress}
+        />
+      ) : (
+        <Effect key={selected} selected={selected} />
+      )}
+      {/* The edges close in, and a line fills along the bottom, as the session runs. */}
+      <div className="lock-vignette" />
+      <div className="lock-progress" />
     </div>
   );
 }

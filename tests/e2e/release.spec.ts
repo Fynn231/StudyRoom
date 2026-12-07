@@ -57,6 +57,9 @@ const atmospheres = [
   "Aurora Fold",
   "Halftone Pulse",
   "Orbital Ash",
+  "Event Horizon",
+  "Midnight Rain",
+  "Deep Field",
 ];
 
 for (const [name, width, height] of [
@@ -210,7 +213,7 @@ test("motion: all bounded bodies move; stars stay fixed; reduced/off/hidden and 
           mesh: [...e.querySelectorAll("path")].map((p) => p.getAttribute("d")).join(""),
         })),
       );
-      expect(art.every((a) => a.faces === 160 && a.centre === 1)).toBe(true);
+      expect(art.every((a) => a.faces === 51 && a.centre === 1)).toBe(true);
       expect(new Set(art.map((a) => a.mesh)).size).toBeGreaterThanOrEqual(40);
     } else
       expect(

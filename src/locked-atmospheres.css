@@ -546,7 +546,11 @@
   --paper: color-mix(in srgb, var(--locked-accent) 4%, #0d1014);
 }
 .lock-in-mode .focus-surface {
-  background: color-mix(in srgb, var(--paper) 82%, transparent);
+  background: color-mix(in srgb, var(--paper) 38%, transparent);
+  min-height: clamp(420px, 62vh, 660px);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
 }
 .lock-in-mode .timer-controls {
   background: var(--paper);
@@ -866,4 +870,38 @@
   .locked-atmosphere[data-atmosphere="shard-field"] .shard {
     opacity: 0.45;
   }
+}
+
+/* Painted atmospheres, and the two layers every atmosphere shares. */
+.locked-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.lock-vignette {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  background: radial-gradient(ellipse at 50% 45%, transparent 38%, #000 100%);
+  opacity: calc(0.15 + var(--lock-progress, 0) * 0.65);
+  transition: opacity 1.8s ease;
+}
+.lock-progress {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 3px;
+  z-index: 4;
+  background: var(--locked-accent);
+  box-shadow: 0 0 18px 2px var(--locked-accent);
+  transform: scaleX(var(--lock-progress, 0));
+  transform-origin: left;
+  transition: transform 1s linear;
+}
+.lock-in-mode .timer {
+  text-shadow:
+    0 0 24px color-mix(in srgb, var(--locked-accent) 55%, transparent),
+    0 0 70px color-mix(in srgb, var(--locked-accent) 30%, transparent);
 }
