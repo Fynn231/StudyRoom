@@ -1,0 +1,62 @@
+/* Static cupped meshes; continuous force-field transforms are produced by rAF.
+   All scenery is pointer-transparent and behind opaque reading islands. */
+.natural-flowers .flower {
+  left: 0;
+  top: 0;
+  overflow: visible;
+  animation: none !important;
+  transform-origin: center;
+  opacity: 0.82;
+}
+.natural-flowers[data-running="true"] .flower {
+  will-change: transform;
+}
+/* Preserve the responsive artwork scale independently of viewport-wide motion.
+   Width remains CSS-owned for blossoms and Moon; Autumn owns its explicit size. */
+@media (min-width: 1400px) {
+  .natural-flowers .flower {
+    width: calc(var(--size) * 1.5);
+    height: calc(var(--size) * 1.5);
+    translate: calc(var(--size) * -0.25) calc(var(--size) * -0.25);
+    filter: drop-shadow(1px 3px 2px #40523b20);
+  }
+}
+@media (max-width: 600px) {
+  .natural-flowers .flower {
+    width: calc(var(--size) * 0.78);
+    height: calc(var(--size) * 0.78);
+  }
+}
+/* Oversized, separately composited fields: never animate background-position
+   on the full document, and never transform the app shell or timer. */
+.normal-gradient {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 0;
+}
+.normal-gradient i {
+  position: absolute;
+  inset: -45%;
+  background: radial-gradient(
+    ellipse at 40% 45%,
+    var(--motion-second) 0%,
+    color-mix(in srgb, var(--motion-second) 73%, transparent) 24%,
+    transparent 57%
+  );
+}
+.normal-gradient i + i {
+  background: radial-gradient(
+    ellipse at 55% 50%,
+    var(--motion-first) 0%,
+    color-mix(in srgb, var(--motion-first) 93%, transparent) 22%,
+    transparent 57%
+  );
+}
+.normal-gradient[data-running="true"] i {
+  will-change: transform;
+}
+.lock-in-mode .normal-gradient {
+  display: none;
+}

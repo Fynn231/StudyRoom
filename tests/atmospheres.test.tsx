@@ -27,13 +27,13 @@ test('fresh LOCKED IN defaults to Obsidian Static without writing storage or loa
   assert.equal(v.dom.window.localStorage.getItem('studyroom.lockedAtmosphere.v1'), null);
 });
 
-const names = ['Obsidian Static', 'Ember Column', 'Contour Drift', 'Eclipse Bloom', 'Shard Field', 'Undertow', 'Signal Sweep', 'Wireframe Drift', 'Frost Lattice', 'Aurora Fold', 'Halftone Pulse', 'Orbital Ash'];
-const structures = ['.grain + .scan', '.glow ~ .ember', 'svg path', '.halo + .core', '.shard', '.band', '.rings + .sweep', '.floor + .horizon', 'svg path', '.fold', '.dots', '.ring'];
-test('all twelve approved choices mount only their distinct bounded effect without remounting live work', async t => {
+const names = ['Obsidian Static', 'Ember Column', 'Contour Drift', 'Eclipse Bloom', 'Shard Field', 'Undertow', 'Signal Sweep', 'Wireframe Drift', 'Frost Lattice', 'Aurora Fold', 'Halftone Pulse', 'Orbital Ash', 'Event Horizon', 'Midnight Rain', 'Deep Field'];
+const structures = ['.grain + .scan', '.glow ~ .ember', 'svg path', '.halo + .core', '.shard', '.band', '.rings + .sweep', '.floor + .horizon', 'svg path', '.fold', '.dots', '.ring', 'canvas.locked-canvas', 'canvas.locked-canvas', 'canvas.locked-canvas'];
+test('all fifteen choices mount only their distinct bounded effect without remounting live work', async t => {
   const v = await setup(t);
   v.fireEvent.click(v.q.getByText('Atmosphere', { selector: 'summary' }));
   const group = v.q.getByRole('group', { name: 'LOCKED IN atmospheres' });
-  assert.equal(v.within(group).getAllByRole('button').length, 12);
+  assert.equal(v.within(group).getAllByRole('button').length, 15);
   const draft = v.container.querySelector('.intention-surface textarea')!;
   v.fireEvent.change(draft, { target: { value: 'Preserve this private objective' } });
   const signatures = new Set<string>();
@@ -43,19 +43,19 @@ test('all twelve approved choices mount only their distinct bounded effect witho
     assert.equal(layer.getAttribute('data-atmosphere'), name.toLowerCase().replaceAll(' ', '-'));
     assert.equal(layer.getAttribute('aria-hidden'), 'true');
     assert.ok(layer.querySelector(structures[i]), `${name} uses its approved geometry`);
-    assert.ok(layer.querySelectorAll('*').length <= 12, 'bounded DOM budget');
+    assert.ok(layer.querySelectorAll('*').length <= 14, 'bounded DOM budget');
     signatures.add(layer.innerHTML);
     assert.equal(v.container.querySelectorAll('.locked-atmosphere').length, 1);
     assert.equal(v.container.querySelector('.intention-surface textarea'), draft, 'draft element never remounted');
     assert.equal((draft as HTMLTextAreaElement).value, 'Preserve this private objective');
     assert.equal(v.container.querySelector('iframe'), null, 'changing palettes never contacts a provider');
   }
-  assert.equal(signatures.size, 12);
-  v.fireEvent.click(v.q.getByRole('button', { name: 'Exit Lock In Mode' }));
+  assert.equal(signatures.size, 15);
+  for(let i=0;i<5;i++) v.fireEvent.keyDown(v.dom.window.document,{key:'n'});
   assert.equal(v.container.querySelector('.locked-atmosphere'), null);
   assert.equal(v.q.queryByRole('group', { name: 'LOCKED IN atmospheres' }), null);
   for (let i = 0; i < 5; i++) v.fireEvent.keyDown(v.dom.window.document, { key: 'l' });
-  assert.equal(v.container.querySelector('.locked-atmosphere')?.getAttribute('data-atmosphere'), 'orbital-ash');
+  assert.equal(v.container.querySelector('.locked-atmosphere')?.getAttribute('data-atmosphere'), 'deep-field');
 });
 
 test('deliberate selection and motion preference are account-scoped and reload restores without provider consent', async t => {

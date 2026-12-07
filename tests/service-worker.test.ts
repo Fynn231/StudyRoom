@@ -23,7 +23,7 @@ function worker() {
   };
   runInNewContext(readFileSync(new URL('../dist/sw.js', import.meta.url), 'utf8'), {
     self: { location: { origin: 'https://study.example' }, addEventListener: (n: string, f: any) => listeners[n] = f, skipWaiting: async () => {}, clients: { claim: async () => {} } },
-    caches, URL, fetch: async (request: any) => {
+    caches, URL, setTimeout, clearTimeout, fetch: async (request: any) => {
       if (offline) throw new Error('Offline');
       if (!typedPublicResponses) return response;
       const path = typeof request === 'string' ? request : new URL(request.url).pathname;
@@ -101,4 +101,14 @@ test('built worker allowlists the actual emitted JavaScript and CSS, validates t
     assert.ok(await w.fetch(path, 'cors'));
     assert.equal([...w.stores.values()].some(s => s.has(path)), true);
   }
+});
+
+test('a sleeping or failing host never keeps a returning visitor from the saved page', async () => {
+  const w = worker(); w.publicResponses();
+  await w.lifecycle('install');
+  w.response({ ok: false, status: 503 });
+  assert.equal((await w.fetch('/')).status, 200);
+  assert.equal((await w.fetch('/?view=study')).status, 200);
+  for (const path of ['/?view=study&code=PRIVATE', '/?view=other', '/?room=ABC123', '/index.html?view=study'])
+    assert.equal(await w.fetch(path), undefined, path);
 });

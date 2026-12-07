@@ -12,6 +12,10 @@ const PUBLIC = {
   '/icon-maskable-512.png': 'image/png',
   ...BUILD_ASSETS,
 };
+// A plain page choice is safe to serve from the shell. Sign-in codes and invites never match.
+const PAGE = /^\?view=(?:study|plan|music|together|progress|guide)$/;
+// The free host sleeps when idle. Past this wait, returning visitors get the saved page.
+const PATIENCE = 2500;
 const PRECACHE = Object.keys(PUBLIC).filter(path => path !== '/');
 function valid(response, path) {
   const type = (response.headers.get('content-type') || '').split(';')[0].trim().toLowerCase();
@@ -43,7 +47,7 @@ self.addEventListener('fetch', event => {
   const request = event.request;
   if (request.method !== 'GET') return;
   const url = new URL(request.url);
-  if (url.origin !== self.location.origin || url.search || !Object.hasOwn(PUBLIC, url.pathname)) return;
+  if (url.origin !== self.location.origin || (url.search && !(url.pathname === '/' && PAGE.test(url.search))) || !Object.hasOwn(PUBLIC, url.pathname)) return;
   const shell = url.pathname === '/' || url.pathname === '/index.html';
   if (request.mode === 'navigate' && !shell) return;
   const path = shell ? '/index.html' : url.pathname;
@@ -53,13 +57,20 @@ self.addEventListener('fetch', event => {
       const cached = await cache.match(path);
       if (cached) return cached;
     }
-    try {
-      const response = await fetch(request);
-      if (valid(response, path)) {
-        const write = cache.put(path, response.clone()).catch(() => {});
-        event.waitUntil(write);
-      }
+    const network = fetch(request).then(response => {
+      if (valid(response, path)) event.waitUntil(cache.put(path, response.clone()).catch(() => {}));
       return response;
+    });
+    event.waitUntil(network.catch(() => {}));
+    try {
+      const saved = shell && await cache.match(path);
+      if (!saved) return await network;
+      let timer;
+      const late = new Promise(resolve => { timer = setTimeout(() => resolve(saved), PATIENCE); });
+      const response = await Promise.race([network, late]);
+      clearTimeout(timer);
+      // While the host wakes up it can answer with an error page instead.
+      return response.status >= 500 ? saved : response;
     } catch (error) {
       const cached = await cache.match(path);
       if (cached) return cached;

@@ -9,3 +9,8 @@ dist/
 .DS_Store
 server/codex-inference.py
 server/codex-inference.cjs
+
+public/downloads/studyroom-focus-extension.zip
+
+# Local editor/agent settings
+.claude/
