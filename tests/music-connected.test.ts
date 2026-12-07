@@ -78,7 +78,7 @@ test('synthetic PKCE binds cookie/state, exchanges once, keeps refresh tokens ou
   const fresh = await p.begin();
   const callback = `${p.origin}/api/music/spotify/callback?code=synthetic&state=${fresh.state}`;
   const ok = await fetch(callback, { headers: { Cookie: fresh.cookie }, redirect: 'manual' });
-  assert.equal(ok.status, 303); assert.equal(ok.headers.get('location'), '/');
+  assert.equal(ok.status, 303); assert.equal(ok.headers.get('location'), '/spotify-connected.html');
   const cookie = ok.headers.get('set-cookie')!.split(';')[0];
   assert.notEqual(cookie, fresh.cookie, 'rotate session on authorization');
   assert.equal(createHash('sha256').update(verifier).digest('base64url'), fresh.url.searchParams.get('code_challenge'));

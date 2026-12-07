@@ -1,0 +1,428 @@
+/* The stage: a painted room behind the timer. Locked In keeps its own atmospheres. */
+.stage-scene,
+.stage-thumb {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.room-backdrop:not(.lock-in-mode) .focus-surface {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  min-height: clamp(440px, 64vh, 680px);
+  padding: 24px 28px;
+  overflow: hidden;
+  color: #fff;
+  background: #131b26;
+  border: 0;
+  box-shadow: 0 24px 60px #14251c40;
+}
+.lock-in-mode .stage-scene,
+.lock-in-mode .stage-shade {
+  display: none;
+}
+.focus-surface > .stage-scene {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+}
+/* Keeps white text readable over the brightest part of every painting. */
+.stage-shade {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background:
+    radial-gradient(ellipse 46% 40% at 50% 46%, #0a1018a8, #0a101860 60%, transparent),
+    linear-gradient(#0a1018a6, transparent 24%, transparent 62%, #0a1018d9);
+}
+.room-backdrop:not(.lock-in-mode) .focus-surface {
+  --stage-text: #fff;
+}
+.room-backdrop:not(.lock-in-mode)
+  .focus-surface
+  :is(h2, span, small, label, .eyebrow, .timer, .timer-caption, .quiet-note) {
+  color: var(--stage-text);
+}
+.room-backdrop:not(.lock-in-mode) .timer-area {
+  margin-block: auto;
+  padding: 20px 0;
+  text-shadow: 0 2px 28px #0009;
+}
+.room-backdrop:not(.lock-in-mode) .timer {
+  font-size: clamp(5.4rem, 15vw, 12rem);
+  font-weight: 250;
+  line-height: 1;
+}
+.room-backdrop:not(.lock-in-mode) .timer-controls {
+  align-items: end;
+  padding: 0;
+  border: 0;
+}
+.room-backdrop:not(.lock-in-mode) .focus-surface input {
+  color: #fff;
+  background: #131b26;
+  border-color: #ffffff80;
+}
+.room-backdrop:not(.lock-in-mode) .focus-surface .duration-error {
+  padding: 6px 10px;
+  color: #5c2413;
+  background: #fff;
+  border-radius: 8px;
+}
+.room-backdrop:not(.lock-in-mode) .focus-surface button {
+  color: #fff;
+  background: #131b26cc;
+  border-color: #ffffff80;
+}
+.room-backdrop:not(.lock-in-mode) .focus-surface button:hover:not(:disabled) {
+  background: #2b3747;
+}
+.room-backdrop:not(.lock-in-mode) .focus-surface button.primary {
+  color: #17212c;
+  background: #fff;
+  border-color: #fff;
+}
+.room-backdrop:not(.lock-in-mode) .focus-surface button.primary:hover:not(:disabled) {
+  background: #e3e9ee;
+}
+.room-backdrop:not(.lock-in-mode) .focus-surface :focus-visible {
+  outline-color: #fff;
+}
+.break-clock {
+  font-variant-numeric: tabular-nums;
+}
+.break-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px 16px;
+  margin: 0 0 16px;
+}
+.break-bar p {
+  margin: 0;
+  font-size: 1.1rem;
+}
+/* Focus view: the room fills the window. */
+.focus-view:not(.lock-in-mode)[data-active-view="study"] .focus-surface {
+  min-height: calc(100dvh - 210px);
+}
+.focus-view .method-picker {
+  display: none;
+}
+
+.method-picker {
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  gap: 10px;
+  margin-block: 16px 20px;
+}
+.method-picker button {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: 0;
+  overflow: hidden;
+  text-align: left;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+}
+.method-picker button[aria-pressed="true"] {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px var(--accent);
+}
+.method-picker .stage-thumb {
+  height: 64px;
+}
+.method-picker span {
+  padding: 8px 10px 10px;
+}
+.method-picker :is(strong, small) {
+  display: block;
+  font-size: 0.85rem;
+  line-height: 1.3;
+}
+.method-picker small {
+  margin-top: 3px;
+  color: var(--muted);
+  font-size: 0.75rem;
+  font-weight: 400;
+}
+.room-backdrop .study-desk {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: start;
+  gap: 20px;
+}
+.room-backdrop .study-desk[hidden] {
+  display: none;
+}
+.room-backdrop .study-desk .intention-surface {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 0;
+  padding: 24px 28px;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+}
+.method-tool,
+.class-builder,
+.class-invite,
+.progress-overview {
+  min-width: 0;
+  padding: 24px 28px;
+  color: var(--ink);
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+}
+.class-builder,
+.class-invite,
+.progress-overview {
+  margin-block: 0 14px;
+}
+.method-tool h2,
+.class-builder h2,
+.class-invite h2,
+.progress-overview h2 {
+  margin-bottom: 6px;
+  font-size: 1.5rem;
+}
+.method-tool :is(p, li),
+.deck-list span {
+  overflow-wrap: anywhere;
+}
+.card-form {
+  display: grid;
+  gap: 8px;
+  margin-top: 18px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+}
+.card-form h3 {
+  margin: 0;
+  font-size: 1rem;
+}
+.card-form label {
+  margin: 0;
+}
+.card-form button {
+  justify-self: start;
+}
+.card-form .quiet-note {
+  margin: 0;
+}
+.inline-form > div,
+.button-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.inline-form input {
+  flex: 1 1 160px;
+  width: auto;
+  min-width: 0;
+}
+.method-tool textarea {
+  margin-bottom: 10px;
+}
+:is(.parked, .deck-list ul) {
+  max-height: 320px;
+  margin: 12px 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+:is(.parked, .deck-list) li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--line);
+}
+.parked span {
+  min-width: 0;
+}
+.deck-list {
+  margin-top: 16px;
+}
+.deck-list summary {
+  min-height: 44px;
+  align-content: center;
+  font-weight: 600;
+  cursor: pointer;
+}
+.prompts {
+  margin: 4px 0 0;
+  padding-left: 20px;
+  line-height: 1.7;
+}
+.review-card {
+  padding: 20px;
+  border: 1px solid var(--accent);
+  border-radius: 14px;
+}
+.review-card .quiet-note {
+  margin: 0;
+}
+.review-question {
+  margin: 10px 0 18px;
+  font-family: Georgia, serif;
+  font-size: 1.35rem;
+  line-height: 1.4;
+}
+.review-answer,
+.class-note {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.mark-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(44px, 1fr));
+  gap: 6px;
+  margin-bottom: 14px;
+}
+.mark-grid button {
+  padding: 0;
+}
+.mark-grid button[aria-pressed="true"] {
+  color: var(--paper);
+  background: var(--ink);
+  text-decoration: line-through;
+}
+.class-builder form {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+.class-builder .wide {
+  grid-column: 1 / -1;
+}
+.class-builder form > button {
+  justify-self: start;
+}
+
+/* One green, light to dark: more focus is darker. */
+.progress-overview dl {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px 48px;
+  margin: 16px 0 24px;
+}
+.progress-overview dt {
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+.progress-overview dd {
+  margin: 2px 0 0;
+  font-size: 1.7rem;
+}
+.heatmap {
+  display: grid;
+  grid-template-rows: repeat(7, 22px);
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+}
+.heatmap i,
+.heatmap-key i {
+  background: var(--heat, #e6ece3);
+  border: 1px solid var(--paper);
+  border-radius: 5px;
+}
+.heatmap i:hover:not([data-level="future"]) {
+  border-color: var(--ink);
+}
+[data-level="1"] {
+  --heat: #a9c9a6;
+}
+[data-level="2"] {
+  --heat: #74a577;
+}
+[data-level="3"] {
+  --heat: #467d50;
+}
+[data-level="4"] {
+  --heat: #1f5231;
+}
+[data-level="future"] {
+  --heat: transparent;
+}
+.heatmap-note {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px 24px;
+  margin: 12px 0 0;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+.heatmap-key {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+.heatmap-key i {
+  width: 18px;
+  height: 18px;
+}
+/* Dark surface: more focus is brighter. */
+.lock-in-mode .progress-overview {
+  --heat: #20272b;
+}
+.lock-in-mode [data-level="1"] {
+  --heat: #2f5238;
+}
+.lock-in-mode [data-level="2"] {
+  --heat: #467d50;
+}
+.lock-in-mode [data-level="3"] {
+  --heat: #74a577;
+}
+.lock-in-mode [data-level="4"] {
+  --heat: #b9dbb5;
+}
+@media (max-width: 1050px) {
+  .method-picker {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+@media (max-width: 760px) {
+  .method-picker {
+    display: flex;
+    margin-inline: -4px;
+    padding: 4px;
+    overflow-x: auto;
+    scroll-snap-type: x proximity;
+  }
+  .method-picker button {
+    flex: 0 0 148px;
+    scroll-snap-align: start;
+  }
+  .room-backdrop .study-desk {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .room-backdrop:not(.lock-in-mode) .focus-surface {
+    min-height: 480px;
+    padding: 18px;
+  }
+  .class-builder form {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .method-tool,
+  .class-builder,
+  .class-invite,
+  .progress-overview,
+  .room-backdrop .study-desk .intention-surface {
+    padding: 20px 18px;
+  }
+}
+/* Labels stay legible where a theme's flowers or snow reach up behind them. */
+.room-backdrop:not(.lock-in-mode) .focus-surface .timer-controls :is(label, small, .quiet-note) {
+  text-shadow:
+    0 0 6px #000c,
+    0 1px 2px #000;
+}

@@ -1,0 +1,516 @@
+/* Shared scenery changes beneath stable, opaque reading surfaces. The timer,
+   fields and provider iframe are never translated, blurred, or remounted. */
+.room-backdrop.lock-in-mode {
+  /* The canvas must agree with the viewport wash, including long documents,
+     screenshots and browsers repainting fixed layers during scrolling. */
+  background: var(--locked-background) !important;
+}
+.environment-wash {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: var(--locked-background);
+  opacity: 0;
+  transition: opacity 1.8s cubic-bezier(0.22, 0.61, 0.36, 1);
+}
+.environment-wash[data-locked="true"] {
+  opacity: 1;
+}
+.room-backdrop {
+  background-color: #c4dcc5;
+  transition: background-color 1.8s ease;
+}
+.room-backdrop
+  :is(
+    .masthead,
+    .page-heading,
+    .demo-note,
+    .session-tools,
+    .focus-surface,
+    .intention-surface,
+    .workspace-tools,
+    .optional-panel,
+    .reflection-form,
+    .goal-source,
+    .help-panel
+  ) {
+  transition:
+    border-color 1.8s ease,
+    box-shadow 1.8s ease;
+}
+.room-backdrop :is(h1, .wordmark) {
+  transition:
+    letter-spacing 1.8s ease,
+    text-shadow 1.8s ease;
+}
+.room-backdrop .flower-layer {
+  transition: opacity 1.8s ease;
+}
+.lock-in-mode .flower-layer {
+  display: block;
+  opacity: 0;
+}
+.locked-atmosphere[data-motion="true"][data-paused="false"] {
+  animation: scenery-arrive 1.8s ease both;
+}
+@keyframes scenery-arrive {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+.ambience-panel h2 {
+  font:
+    1.6rem Georgia,
+    serif;
+  font-weight: 400;
+  margin-bottom: 8px;
+}
+.ambience-panel p {
+  font-size: 0.85rem;
+}
+.ambience-actions,
+.welcome-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-block: 20px;
+}
+.ambience-panel input[type="range"] {
+  padding: 0;
+  accent-color: var(--accent);
+}
+.welcome-scene {
+  --welcome-flake-light: #ffffffb0;
+  --welcome-flake-shade: #a9c49a80;
+  position: fixed;
+  inset: 0;
+  margin: 0;
+  width: 100%;
+  max-width: none;
+  height: 100dvh;
+  max-height: none;
+  overflow: auto;
+  border: 0;
+  padding: clamp(24px, 6vw, 100px);
+  color: #283d31;
+  background: var(
+    --normal-background,
+    linear-gradient(135deg, #ffffff 0%, #c4dcc5 62%, #80a879 100%)
+  );
+  opacity: 1;
+  transition: opacity 1.1s ease;
+}
+.welcome-scene::backdrop {
+  background: transparent;
+}
+.welcome-scene[open] {
+  display: grid;
+  place-items: center;
+}
+.welcome-scene[data-leaving="true"] {
+  opacity: 0;
+}
+.welcome-copy {
+  position: relative;
+  z-index: 1;
+  max-width: 780px;
+  text-align: center;
+  animation: welcome-arrive 1.1s ease both;
+}
+.room-backdrop:not(.lock-in-mode) .welcome-scene[data-themed="true"] .welcome-copy {
+  /* Arbitrary valid custom stops may be black: keep copy on readable paper. */
+  padding: clamp(20px, 4vw, 44px);
+  border-radius: 24px;
+  background: #fffefbf2;
+  color: #283d31;
+}
+.welcome-scene > :is(.flower-layer, .water-ripples) {
+  z-index: 0;
+}
+.welcome-copy h1 {
+  font:
+    clamp(2.5rem, 6.5vw, 5rem) / 1.08 Georgia,
+    serif;
+  letter-spacing: -0.045em;
+  margin-bottom: 28px;
+  text-wrap: balance;
+}
+.welcome-copy .eyebrow {
+  color: #375d43;
+}
+.welcome-copy .quiet-note {
+  color: #435b48;
+}
+.welcome-copy > p {
+  font-size: clamp(0.9rem, 2vw, 1.1rem);
+}
+.welcome-actions {
+  justify-content: center;
+}
+.welcome-scene button {
+  background: #fffefb;
+  color: #283d31;
+  border-color: #82957e;
+}
+.welcome-scene button.primary {
+  background: #375d43;
+  color: #fffefb;
+}
+.welcome-petals {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  /* Larger accents occupy the sides, leaving the copy quiet. */
+  mask-image: linear-gradient(90deg, #000 0 12%, #0002 30% 70%, #000 88% 100%);
+}
+.welcome-petals i {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: var(--leaf-size);
+  height: calc(var(--leaf-size) * 1.6);
+}
+.welcome-petals i span {
+  display: block;
+  width: 100%;
+  height: 100%;
+  transform-origin: 50% 60%;
+  border-radius: 80% 20% 65% 35%;
+  background: linear-gradient(145deg, var(--welcome-flake-light), var(--welcome-flake-shade));
+}
+.welcome-petals[data-running="true"] i,
+.welcome-petals[data-running="true"] i span {
+  will-change: transform;
+}
+/* Dark flakes are slate translucent forms, not white artwork on a dark canvas. */
+.lock-in-mode .welcome-flake {
+  border: 1px solid color-mix(in srgb, var(--locked-accent) 30%, transparent);
+  background: linear-gradient(155deg, var(--welcome-flake-light), var(--welcome-flake-shade));
+}
+/* Home keeps each selected dark palette rather than replacing it with sage. */
+.lock-in-mode .welcome-scene {
+  background: var(--locked-background);
+  color: var(--locked-timer);
+  --welcome-flake-light: #4f676fcc;
+  --welcome-flake-shade: #15232be6;
+}
+.lock-in-mode .welcome-copy :is(.eyebrow, .quiet-note) {
+  color: var(--locked-timer);
+}
+@keyframes welcome-arrive {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .room-backdrop,
+  .room-backdrop *,
+  .welcome-scene,
+  .welcome-scene * {
+    transition: none !important;
+  }
+  .welcome-petals i,
+  .welcome-petals i span,
+  .welcome-copy,
+  .locked-atmosphere {
+    animation: none !important;
+  }
+}
+@media (max-width: 600px) {
+  .welcome-scene {
+    padding: 28px;
+  }
+  .welcome-actions {
+    flex-direction: column;
+  }
+}
+
+.welcome-scene[data-hidden="true"] .welcome-petals i,
+.welcome-scene[data-hidden="true"] .welcome-petals i span {
+  animation-play-state: paused;
+}
+
+/* Native same-document snapshots crossfade the complete palette and typography
+   without replacing the live workspace. Older browsers keep the scenery fade. */
+::view-transition {
+  pointer-events: none;
+}
+::view-transition-group(root) {
+  animation-duration: 1.8s;
+  animation-timing-function: cubic-bezier(0.22, 0.61, 0.36, 1);
+}
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 1.8s;
+}
+.focus-surface {
+  view-transition-name: focus-space;
+}
+::view-transition-group(focus-space) {
+  animation-duration: 1.8s;
+}
+::view-transition-old(focus-space) {
+  display: none;
+}
+::view-transition-new(focus-space) {
+  animation: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
+}
+
+/* Sequence changing labels instead of stacking two different sentences.
+   The focus surface stays visible as the surrounding room recedes/emerges. */
+::view-transition-old(root) {
+  animation: room-recede 1.8s ease both;
+  mix-blend-mode: normal;
+}
+::view-transition-new(root) {
+  animation: room-emerge 1.8s ease both;
+  mix-blend-mode: normal;
+}
+@keyframes room-recede {
+  0% {
+    opacity: 1;
+  }
+  40%,
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes room-emerge {
+  0%,
+  40% {
+    opacity: 0;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+
+.brand-nav {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  flex-wrap: wrap;
+}
+.home-link {
+  font-size: 0.85rem;
+  padding: 8px 14px;
+}
+.normal-return {
+  min-width: 44px;
+  min-height: 44px;
+}
+.session-assistance {
+  scroll-margin-top: 24px;
+}
+@media (max-width: 600px) {
+  .brand-nav {
+    gap: 8px;
+  }
+  .home-link {
+    padding-inline: 10px;
+  }
+}
+.focus-view .workspace-tools,
+.focus-view .session-tools,
+.focus-view .page-heading,
+.focus-view .demo-note,
+.focus-view .spotify-listening-setup,
+.focus-view .help-panel,
+.focus-view .goal-panel,
+.focus-view .private-review,
+.focus-view footer {
+  display: none;
+}
+.focus-view-toolbar {
+  position: sticky;
+  top: 8px;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin: 12px auto;
+  padding: 12px 20px;
+  max-width: 1184px;
+  background: var(--paper);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+}
+.focus-view-toolbar p {
+  margin: 0;
+}
+.profile-card {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  padding: 0 20px 20px;
+  background: var(--paper);
+  color: var(--ink);
+  margin-block: 16px;
+}
+.profile-banner {
+  height: 72px;
+  margin: 0 -20px 0;
+  background: linear-gradient(120deg, #375d43, #c4dcc5);
+}
+.profile-ocean .profile-banner {
+  background: linear-gradient(120deg, #234b64, #b3d6db);
+}
+.profile-rose .profile-banner {
+  background: linear-gradient(120deg, #78505b, #edc8ca);
+}
+.profile-avatar {
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  margin-top: -24px;
+  position: relative;
+  border: 4px solid var(--paper);
+  border-radius: 50%;
+  background: #375d43;
+  color: white;
+  font-size: 1.8rem;
+}
+.profile-card h3 {
+  margin: 12px 0 6px;
+  overflow-wrap: anywhere;
+}
+.study-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  list-style: none;
+  padding: 0;
+}
+.study-badges li {
+  display: grid;
+  gap: 4px;
+  border: 1px solid var(--line);
+  padding: 8px;
+  border-radius: 10px;
+  font-size: 0.75rem;
+}
+.study-badges li[data-earned="true"] {
+  border-color: var(--accent);
+}
+.study-badges small {
+  display: block;
+}
+.listening-card {
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--paper);
+  color: var(--ink);
+  margin-block: 12px;
+  overflow: hidden;
+}
+.listening-card h4 {
+  margin: 0 0 6px;
+  overflow-wrap: anywhere;
+}
+.listening-card progress {
+  width: 100%;
+  accent-color: var(--accent);
+}
+.track-cover {
+  float: left;
+  width: 72px;
+  height: 72px;
+  margin: 0 12px 12px 0;
+  border-radius: 8px;
+}
+.spotify-presence button,
+.spotify-presence .launch-link {
+  margin: 6px 8px 6px 0;
+}
+.people .profile-card {
+  min-width: 0;
+}
+
+.room-listening {
+  margin-top: 24px;
+  padding-top: 20px;
+  border-top: 1px solid var(--line);
+}
+.room-listening > div {
+  margin-top: 16px;
+}
+
+.quick-guide {
+  margin: 16px 0;
+  padding: 14px 18px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--paper);
+  color: var(--ink);
+}
+.quick-guide summary {
+  cursor: pointer;
+  font-weight: 650;
+}
+.quick-guide [role="tablist"] {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  max-width: 100%;
+  padding: 12px 0 6px;
+}
+.quick-guide [role="tab"] {
+  flex: 0 0 auto;
+  min-height: 44px;
+  padding: 8px 14px;
+}
+.quick-guide [role="tab"][aria-selected="true"],
+.quick-guide [role="tab"][aria-selected="true"]:hover:not(:disabled) {
+  background: var(--ink);
+  color: var(--paper);
+}
+.quick-guide h2 {
+  font-size: 1.05rem;
+  margin: 10px 0 6px;
+}
+.quick-guide p {
+  max-width: 88ch;
+  font-size: 0.88rem;
+  line-height: 1.6;
+  margin: 0 0 10px;
+}
+.quick-guide-actions {
+  display: flex;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.quick-guide-actions button {
+  padding: 8px 12px;
+  min-height: 44px;
+  font-size: 0.82rem;
+}
+.focus-view .quick-guide {
+  display: none;
+}
+.quick-guide [role="tabpanel"]:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 4px;
+}
