@@ -783,6 +783,17 @@ function SessionApp({ endpoint, welcome = false }: { endpoint?: string; welcome?
   }, [tick, snapshot, sharedClock, connected]);
 
   const sceneEffect = /^scene-(\w+)-(static|moving)$/.exec(flowerEffect);
+  // Painted scenery that sits with the falling dahlias, stars and leaves.
+  const companion: SceneName | null =
+    flowerEffect === "static" || flowerEffect === "falling"
+      ? "dahlias"
+      : flowerEffect.startsWith("moon-")
+        ? "moonrise"
+        : flowerEffect.startsWith("leaves-")
+          ? "maples"
+          : null;
+  // A chosen theme also takes over the room behind the timer.
+  const stageTheme = (sceneEffect?.[1] as SceneName | undefined) ?? companion;
   const progress = timer.durationMs > 0 ? 1 - remaining / timer.durationMs : 0;
   return (
     <CopyContext.Provider value={c}>
@@ -810,16 +821,27 @@ function SessionApp({ endpoint, welcome = false }: { endpoint?: string; welcome?
         >
           Skip to content
         </a>
-        {lockIn && <LockedAtmosphere selected={atmosphere} motion={atmosphereMotion} />}
+        {lockIn && (
+          <LockedAtmosphere selected={atmosphere} motion={atmosphereMotion} progress={progress} />
+        )}
         {motionPalette && (
           <NormalGradient colors={motionPalette} suspended={lockIn || welcomeOpen} />
+        )}
+        {companion && (
+          <ThemeScene
+            key={companion}
+            scene={companion}
+            moving={!flowerEffect.endsWith("static")}
+            suspended={lockIn || welcomeOpen}
+            progress={progress}
+          />
         )}
         {sceneEffect ? (
           <ThemeScene
             scene={sceneEffect[1] as SceneName}
             moving={sceneEffect[2] === "moving"}
             suspended={lockIn || welcomeOpen}
-            progress={timer && timer.durationMs > 0 ? 1 - remaining / timer.durationMs : 0}
+            progress={progress}
           />
         ) : flowerEffect === "water-ripples" || flowerEffect === "water-static" ? (
           <WaterRipples
@@ -1105,11 +1127,23 @@ function SessionApp({ endpoint, welcome = false }: { endpoint?: string; welcome?
                   </section>
                 )}
                 <section className="focus-surface" aria-labelledby={`${uid}-focus-title`}>
-                  <StageScene
-                    method={method}
-                    suspended={lockIn || welcomeOpen || view !== "study"}
-                    progress={Math.round(progress * 1000) / 1000}
-                  />
+                  {stageTheme ? (
+                    <ThemeScene
+                      key={stageTheme}
+                      contained
+                      className="stage-scene"
+                      scene={stageTheme}
+                      moving={!flowerEffect.endsWith("static")}
+                      suspended={lockIn || welcomeOpen || view !== "study"}
+                      progress={Math.round(progress * 1000) / 1000}
+                    />
+                  ) : (
+                    <StageScene
+                      method={method}
+                      suspended={lockIn || welcomeOpen || view !== "study"}
+                      progress={Math.round(progress * 1000) / 1000}
+                    />
+                  )}
                   <div className="stage-shade" aria-hidden="true" />
                   <div className="focus-top">
                     <h2 id={`${uid}-focus-title`}>

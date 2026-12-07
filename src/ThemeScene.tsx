@@ -1,35 +1,41 @@
 import { memo, useEffect, useRef } from "react";
+import { lockedPaints } from "./lockedScenes.js";
+import { TAU, glow, seed, wrap, type Paint } from "./sceneKit.js";
+import { seasonPaints } from "./seasonScenes.js";
 
 /**
- * Six original canvas scenes. Each one responds to the focus session itself:
+ * Original canvas scenes. Each one responds to the focus session itself:
  * `progress` runs 0 to 1, so the room visibly changes as you work.
  */
-export const SCENES = ["seeds", "sunset", "mist", "tide", "fireflies", "embers"] as const;
-export type SceneName = (typeof SCENES)[number];
-type Paint = (g: CanvasRenderingContext2D, w: number, h: number, t: number, p: number) => void;
+export type SceneName =
+  | "seeds"
+  | "sunset"
+  | "mist"
+  | "tide"
+  | "fireflies"
+  | "embers"
+  | keyof typeof seasonPaints
+  | keyof typeof lockedPaints;
 
-const TAU = Math.PI * 2;
-const seed = (i: number, salt: number) => {
-  const n = Math.sin((i + 1) * 127.1 + salt * 311.7) * 43758.5453;
-  return n - Math.floor(n);
+// Evening skies for the timer card, dark enough to carry white text.
+export const STAGE_SKIES: Partial<Record<SceneName, string>> = {
+  seeds: "linear-gradient(#1f3a3a, #4f7050 60%, #8a9a5c)",
+  sunset: "linear-gradient(#3b2b52, #a4505a 62%, #d98a5a)",
+  mist: "linear-gradient(#2b2748, #5d4f84 60%, #8d7aac)",
+  tide: "linear-gradient(#10303f, #2f6a77 62%, #5f9c9c)",
+  fireflies: "linear-gradient(#0b1c1c, #1c3b2f 60%, #37573c)",
+  embers: "linear-gradient(#1e1016, #4a2230 60%, #7e3e3c)",
+  dahlias: "linear-gradient(#3d2240, #8c4a58 55%, #c08650)",
+  moonrise: "linear-gradient(#070f24, #1b2f55 62%, #34546c)",
+  maples: "linear-gradient(#2c1730, #7d3a34 60%, #bd6c37)",
+  snow: "linear-gradient(#111f3a, #34517c 60%, #6f8db4)",
+  blossom: "linear-gradient(#31264e, #83507c 60%, #c9788f)",
+  meadow: "linear-gradient(#17466c, #3d86a0 58%, #c4a152)",
 };
-const wrap = (n: number) => ((n % 1) + 1) % 1;
-function glow(
-  g: CanvasRenderingContext2D,
-  x: number,
-  y: number,
-  r: number,
-  rgb: string,
-  alpha: number,
-) {
-  const fill = g.createRadialGradient(x, y, 0, x, y, r);
-  fill.addColorStop(0, `rgba(${rgb},${alpha})`);
-  fill.addColorStop(1, `rgba(${rgb},0)`);
-  g.fillStyle = fill;
-  g.fillRect(x - r, y - r, r * 2, r * 2);
-}
 
 const paint: Record<SceneName, Paint> = {
+  ...seasonPaints,
+  ...lockedPaints,
   // Sage: dandelion seeds. More of them take flight as you focus.
   seeds(g, w, h, t, p) {
     const count = Math.round(16 + p * 28);
@@ -205,11 +211,16 @@ export const ThemeScene = memo(function ThemeScene({
   moving,
   suspended,
   progress,
+  className = "theme-scene",
+  contained = false,
 }: {
   scene: SceneName;
   moving: boolean;
   suspended: boolean;
   progress: number;
+  className?: string;
+  // Painted inside its own box (the timer card) instead of across the window.
+  contained?: boolean;
 }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const time = useRef(20);
@@ -225,9 +236,10 @@ export const ThemeScene = memo(function ThemeScene({
     let frame = 0;
     let last: number | null = null;
     const draw = () => {
-      const w = window.innerWidth;
-      const h = window.innerHeight;
-      const ratio = Math.min(window.devicePixelRatio || 1, 1.5);
+      const w = contained ? el.clientWidth : window.innerWidth;
+      const h = contained ? el.clientHeight : window.innerHeight;
+      if (!w || !h) return;
+      const ratio = Math.min(window.devicePixelRatio || 1, 1.25);
       if (el.width !== Math.round(w * ratio) || el.height !== Math.round(h * ratio)) {
         el.width = Math.round(w * ratio);
         el.height = Math.round(h * ratio);
@@ -236,11 +248,12 @@ export const ThemeScene = memo(function ThemeScene({
       g.clearRect(0, 0, w, h);
       paint[scene](g, w, h, time.current, shown.current);
     };
-    const active = () => moving && !suspended && !document.hidden && !media?.matches;
+    let onScreen = true;
+    const active = () => moving && !suspended && onScreen && !document.hidden && !media?.matches;
     const loop = (now: number) => {
       frame = window.requestAnimationFrame(loop);
-      // About 30 frames a second is plenty for slow scenery and kinder to batteries.
-      if (last !== null && now - last < 32) return;
+      // Slow scenery needs few frames: about 20 a second in the timer card, 11 behind the page.
+      if (last !== null && now - last < (contained ? 48 : 90)) return;
       const step = last === null ? 0 : Math.min((now - last) / 1000, 0.1);
       last = now;
       time.current += step;
@@ -261,17 +274,37 @@ export const ThemeScene = memo(function ThemeScene({
     draw();
     sync();
     window.addEventListener("resize", draw);
+    const boxed = contained && window.ResizeObserver ? new window.ResizeObserver(draw) : null;
+    boxed?.observe(el);
+    const seen =
+      contained && window.IntersectionObserver
+        ? new window.IntersectionObserver(([entry]) => {
+            onScreen = entry.isIntersecting;
+            sync();
+          })
+        : null;
+    seen?.observe(el);
     document.addEventListener("visibilitychange", sync);
     media?.addEventListener("change", sync);
     return () => {
       window.cancelAnimationFrame(frame);
       redraw.current = () => {};
+      boxed?.disconnect();
+      seen?.disconnect();
       window.removeEventListener("resize", draw);
       document.removeEventListener("visibilitychange", sync);
       media?.removeEventListener("change", sync);
     };
-  }, [scene, moving, suspended]);
+  }, [scene, moving, suspended, contained]);
   // A paused or reduced-motion scene still reflects the session, without animating.
   useEffect(() => redraw.current(), [progress]);
-  return <canvas ref={canvas} className="theme-scene" data-scene={scene} aria-hidden="true" />;
+  return (
+    <canvas
+      ref={canvas}
+      className={className}
+      data-scene={scene}
+      aria-hidden="true"
+      style={contained ? { background: STAGE_SKIES[scene] } : undefined}
+    />
+  );
 });

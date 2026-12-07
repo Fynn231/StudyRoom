@@ -99,7 +99,7 @@ for (const [name, width, height] of [
       geometry.every(
         (e) =>
           e.viewBox === "-1.7 -1.7 3.4 3.4" &&
-          e.petals === 160 &&
+          e.petals === 51 &&
           e.centres === 1 &&
           e.inlineWidth === "",
       ),

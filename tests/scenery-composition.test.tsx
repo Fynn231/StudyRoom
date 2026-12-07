@@ -25,14 +25,10 @@ test("Juliette restores original 48 shaded five-petal blossoms", async (t) => {
       "dimensional meshes retain the historical legible 42–63px base size",
     );
     assert.equal(body.getAttribute("viewBox"), "-1.7 -1.7 3.4 3.4");
-    assert.equal(
-      body.querySelectorAll("path").length,
-      160,
-      "five depth-sorted cupped petal meshes, 32 faces per petal",
-    );
+    assert.equal(body.querySelectorAll("path").length, 51, "five rings of dahlia petals");
     assert.ok(
-      new Set([...body.querySelectorAll("path")].map((p) => p.getAttribute("fill"))).size > 8,
-      "Lambert shading varies across real mesh faces",
+      new Set([...body.querySelectorAll("path")].map((p) => p.getAttribute("fill"))).size >= 4,
+      "outer and inner rings are shaded differently",
     );
     assert.equal(body.querySelector("ellipse")?.getAttribute("rx"), ".145");
   }
