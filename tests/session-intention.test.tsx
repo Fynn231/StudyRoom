@@ -191,7 +191,7 @@ test("time allocation uses the custom focus duration; benchmarks are editable ta
     q = within(v.container);
   fireEvent.change(
     (visitWorkspace(q, "study"), q.getByRole("textbox", { name: "Your session intention" })),
-    { target: { value: "Review chemistry" } },
+    { target: { value: "Tidy my study notes" } },
   );
   fireEvent.change(
     (visitWorkspace(q, "study"), q.getByRole("spinbutton", { name: "Focus length" })),
