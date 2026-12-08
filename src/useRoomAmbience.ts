@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { createAmbience, type AudioStatus } from "./ambienceAudio.js";
 import { usePrivateStorage } from "./privateStorage.js";
 import { TRACKS } from "./musicTracks.js";
+import { setPlaybackSession } from "./phone.js";
 import { ownTrackId, readOwnTracks } from "./ownAudio.js";
 import { SOUNDSCAPES, type SoundscapeId } from "./soundscapes.js";
 export type RoomAudioPreference = {
@@ -126,6 +127,11 @@ export function useRoomAmbience(locked: boolean) {
   useEffect(() => {
     audio.current?.locked(locked);
   }, [locked]);
+  useEffect(() => {
+    if (status !== "playing") return;
+    setPlaybackSession(true);
+    return () => setPlaybackSession(false);
+  }, [status]);
   return {
     preference,
     status,
