@@ -44,10 +44,14 @@ function intentionRoadmap(choice: Assistance, minutes: number | null): Roadmap {
     })),
   };
 }
-function fallbackRoadmap(goal: string, choice: Assistance, minutes: number): Roadmap {
+function fallbackRoadmap(goal: string, choice: Assistance, minutes: number | null): Roadmap {
   const steps = builtInSteps(goal);
   if (!steps) return intentionRoadmap(choice, minutes);
-  const times = shareMinutes(steps, minutes);
+  // Only a timed plan drops steps to fit a very short session.
+  const times =
+    choice === "Time allocation" && minutes !== null
+      ? shareMinutes(steps, minutes)
+      : steps.map(() => 0);
   return {
     draft: true,
     omitted: 0,
@@ -168,7 +172,7 @@ export function SessionIntention({
       return;
     cancel();
     revision.current++;
-    setRoadmap(intentionRoadmap(choice, availableMinutes));
+    setRoadmap(fallbackRoadmap(submitted ?? "", choice, availableMinutes));
     setBasis(submitted ?? "");
     setAllocation(choice === "Time allocation" ? availableMinutes : null);
     setKind("deterministic");
@@ -295,10 +299,23 @@ export function SessionIntention({
   useEffect(() => {
     if (!submitted || requestSequence <= handledRequest.current) return;
     handledRequest.current = requestSequence;
-    setUseAI(true);
-    setMode("Steps");
     planningPanel.current?.focus();
     planningPanel.current?.scrollIntoView?.({ block: "start", behavior: "auto" });
+    // Guests get the same one-click start, made on the device with nothing sent.
+    if (guest) {
+      const choice = availableMinutes === null ? "Steps" : "Time allocation";
+      setCandidate({
+        roadmap: fallbackRoadmap(submitted, choice, availableMinutes),
+        basis: submitted,
+        budget: availableMinutes,
+        kind: "deterministic",
+        label: "Built-in study plan · made on this device, not AI",
+        revision: revision.current,
+      });
+      return;
+    }
+    setUseAI(true);
+    setMode("Steps");
     void generate("Steps", false);
   }, [requestSequence, submitted]);
   function derive() {
@@ -341,14 +358,14 @@ export function SessionIntention({
           <p>{submitted}</p>
           <p className="quiet-note">
             Choose actionable Steps, measurable Benchmarks, or Time allocation within your chosen
-            focus length ({availableMinutes ?? "invalid"} minutes). Nothing starts a timer. AI is
-            selected for direct planning requests; uncheck it to build a generic manual structure
-            instead.
+            focus length ({availableMinutes ?? "invalid"} minutes). Nothing starts a timer.
+            {!guest &&
+              " AI is selected for direct planning requests; uncheck it to use the built-in plan instead."}
           </p>
           {guest ? (
             <SignInPrompt>
-              As a guest you can build Steps, Benchmarks or Time allocation by hand. Sign in for
-              free AI planning.
+              As a guest you get a built-in study plan, made on this device. It suits exams, essays,
+              problem sets and reading. Sign in for free AI planning.
             </SignInPrompt>
           ) : (
             <>
