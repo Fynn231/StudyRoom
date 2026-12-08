@@ -1,7 +1,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { builtInSteps, shareMinutes } from "../src/builtInPlan.js";
-import { TRACKS, compose } from "../src/musicTracks.js";
+import { existsSync } from "node:fs";
+import { TRACKS } from "../src/musicTracks.js";
 import { SOUNDSCAPES, soundscape } from "../src/soundscapes.js";
 import { readRoomAudioPreference } from "../src/useRoomAmbience.js";
 
@@ -19,7 +20,7 @@ test("the built-in plan recognises the kind of work and fits the focus length ex
   assert.equal(builtInSteps("tidy my desk"), null);
 });
 
-test("every built-in loop and ambience is audible and never clips", async () => {
+test("every ambience is audible and never clips, and every track has its recording", () => {
   const check = (data: Float32Array, name: string) => {
     let peak = 0;
     for (const v of data) {
@@ -29,8 +30,7 @@ test("every built-in loop and ambience is audible and never clips", async () => 
     assert.ok(peak > 0.3 && peak <= 0.71, `${name} peak ${peak}`);
   };
   for (const { id } of SOUNDSCAPES) check(soundscape(id), id);
-  const lofi = TRACKS.find((t) => t.id === "paper-waltz")!;
-  check(await compose(lofi.score!), lofi.id);
+  for (const { url } of TRACKS) assert.ok(existsSync(`public${url}`), url);
 });
 
 test("only known tracks and ambience layers are restored", () => {
@@ -38,7 +38,7 @@ test("only known tracks and ambience layers are restored", () => {
     readRoomAudioPreference({
       getItem: (key) => (key.endsWith("v2") ? JSON.stringify(value) : null),
     });
-  assert.equal(saved({ track: "late-library" }).track, "late-library");
+  assert.equal(saved({ track: "morning" }).track, "morning");
   assert.equal(saved({ track: "own:not-here" }).track, "terrace");
   assert.deepEqual(saved({ mix: { ocean: 0.5, nonsense: 1, wind: 7 } }).mix, { ocean: 0.5 });
 });

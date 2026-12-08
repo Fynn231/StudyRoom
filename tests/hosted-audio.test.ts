@@ -4,6 +4,7 @@ import { readFile } from "node:fs/promises";
 import { request, type IncomingHttpHeaders } from "node:http";
 import { createStudyServer } from "../server/app.js";
 import { siteHandler } from "../server/site.js";
+import { TRACKS } from "../src/musicTracks.js";
 
 const audio = "/audio/whimsical-study-loop.mp3";
 const origin = "https://studyroom.example.test";
@@ -59,6 +60,8 @@ test("hosted approved audio tolerates proxy Host rewriting without opening prote
       assert.equal(head.body.byteLength, 0);
     }
     const headers = { Host: "internal.proxy", Origin: origin };
+    for (const { url } of TRACKS)
+      assert.equal((await readHttp(base + url, headers, "HEAD")).status, 200, url);
     assert.equal((await readHttp(base + "/audio/not-approved.mp3", headers)).status, 403);
     assert.equal((await readHttp(base + audio, headers, "POST")).status, 403);
     const protectedResponse = await readHttp(base + "/api/ai/hybrid/account-plans", {

@@ -1,14 +1,14 @@
 import { test, expect } from "@playwright/test";
 
-test("built-in music is written in a worker and plays; your own file stays on the device", async ({
+test("a built-in recording loads and plays; your own file stays on the device", async ({
   page,
 }) => {
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
   await page.goto("/?view=music");
   const panel = page.locator(".ambience-panel");
-  await panel.getByRole("button", { name: /Late Library/ }).click();
-  await expect(panel.getByText("Late Library is playing.")).toBeVisible({ timeout: 20_000 });
+  await panel.getByRole("button", { name: /Morning Mood/ }).click();
+  await expect(panel.getByText("Morning Mood is playing.")).toBeVisible({ timeout: 20_000 });
   await panel.getByLabel("Fireplace", { exact: true }).check();
 
   // A one-second silent WAV is enough to prove the round trip through browser storage.

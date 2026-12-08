@@ -163,6 +163,13 @@ export function createStudyServer(
         "/spotify-connected.html",
         "/downloads/studyroom-focus-extension.zip",
         "/audio/whimsical-study-loop.mp3",
+        "/audio/lofi-winter-blues.mp3",
+        "/audio/lofi-first-snow.mp3",
+        "/audio/lofi-spring-at-last.mp3",
+        "/audio/lofi-april-showers.mp3",
+        "/audio/grieg-morning.mp3",
+        "/audio/mendelssohn-andante.mp3",
+        "/audio/satie-gymnopedie.mp3",
       ].includes(path) ||
         /^\/assets\/[A-Za-z0-9_-]+\.(?:js|css|png|svg|woff2?)$/.test(path));
     // These responses contain only public data. Module requests carry the
