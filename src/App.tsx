@@ -19,6 +19,7 @@ import { QuickGuide } from "./QuickGuide.js";
 import { GoalNotes } from "./GoalNotesPanel.js";
 import { HowStudyRoomWorks } from "./HowStudyRoomWorks.js";
 import { SessionIntention } from "./SessionIntention.js";
+import { keepScreenAwake } from "./phone.js";
 
 import { StudyProfile, ProfileCard } from "./StudyProfile.js";
 import { ProfileAccess } from "./ProfileAccess.js";
@@ -146,6 +147,7 @@ function SessionApp({ endpoint, welcome = false }: { endpoint?: string; welcome?
     if (invited) nameInput.current?.focus();
   }, [invited]);
   const [chimeEnabled, setChimeEnabled] = useState(true);
+  const [keepAwake, setKeepAwake] = useState(true);
   const chimeAllowed = useRef(true);
   const soundGeneration = useRef(0);
   const [soundMessage, setSoundMessage] = useState("");
@@ -579,6 +581,11 @@ function SessionApp({ endpoint, welcome = false }: { endpoint?: string; welcome?
     .padStart(2, "0")}:${(seconds % 60).toString().padStart(2, "0")}`;
   const running = timer?.endsAt !== null && remaining > 0 && !!timer;
   const fresh = !!timer && timer.endsAt === null && timer.remainingMs === timer.durationMs;
+  // A sleeping phone or laptop would miss the chime at the end of focus or a break.
+  const screenNeeded = running || (!!rest && !rest.over);
+  useEffect(() => {
+    if (keepAwake && screenNeeded) return keepScreenAwake(navigator, document);
+  }, [keepAwake, screenNeeded]);
   function editMinutes(value: string) {
     if (!fresh || timerDisabled) return;
     setMinutes(value);
@@ -1490,6 +1497,16 @@ function SessionApp({ endpoint, welcome = false }: { endpoint?: string; welcome?
                   />
                   {c("chimeEnable", "Enable focus chime")}
                 </label>
+                {"wakeLock" in navigator && (
+                  <label className="storage-option">
+                    <input
+                      type="checkbox"
+                      checked={keepAwake}
+                      onChange={(e) => setKeepAwake(e.target.checked)}
+                    />
+                    Keep the screen awake while a timer runs
+                  </label>
+                )}
                 <button
                   disabled={!chimeEnabled}
                   onClick={() => {

@@ -1113,3 +1113,12 @@ details[open] > summary[data-hint]::after {
 .ambience-panel .sound-layer input[type="range"] {
   width: 100%;
 }
+
+/* iPhone zooms the page when a focused field has text under 16px. */
+@media (pointer: coarse) {
+  input:not([type="checkbox"], [type="radio"], [type="range"]),
+  textarea,
+  select {
+    font-size: max(16px, 1em);
+  }
+}
