@@ -61,11 +61,11 @@ export function chooseMusic(
   events: typeof import("@testing-library/react").fireEvent,
 ) {
   visitWorkspace(q, "music");
-  events.click(q.getByRole("button", { name: /Late Library/ }));
+  events.click(q.getByRole("button", { name: /Morning Mood/ }));
   return () => {
     visitWorkspace(q, "music");
     assert.equal(
-      q.getByRole("button", { name: /Late Library/ }).getAttribute("aria-pressed"),
+      q.getByRole("button", { name: /Morning Mood/ }).getAttribute("aria-pressed"),
       "true",
     );
   };

@@ -68,26 +68,6 @@ export function lowpass(data: Float32Array, hertz: number) {
   return data;
 }
 
-/** A small circular room: three feedback echoes mixed under the dry signal. */
-export function reverb(data: Float32Array, wet: number) {
-  const dry = data.slice();
-  for (const [seconds, feedback] of [
-    [0.089, 0.62],
-    [0.127, 0.55],
-    [0.191, 0.5],
-  ]) {
-    const delay = Math.round(seconds * RATE);
-    const line = new Float32Array(delay);
-    for (let pass = 0; pass < 2; pass++)
-      for (let i = 0; i < dry.length; i++) {
-        const echo = line[i % delay];
-        line[i % delay] = dry[i] + echo * feedback;
-        if (pass) data[i] += (echo * wet) / 3;
-      }
-  }
-  return data;
-}
-
 export function normalize(data: Float32Array, peak: number) {
   let max = 0;
   for (const v of data) max = Math.max(max, Math.abs(v));
