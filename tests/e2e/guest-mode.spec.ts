@@ -40,6 +40,10 @@ test("hosted guests get the full workspace, account-only features ask to sign in
   const planning = page.getByRole("region", { name: "Session planning", exact: true });
   await expect(planning.getByText("Sign in for free AI planning", { exact: false })).toBeVisible();
   await expect(planning.getByLabel("Use AI for planning choices")).toHaveCount(0);
+  // Plan session offers a built-in plan that fits the kind of work and the focus length.
+  const offer = page.getByRole("region", { name: "Review replacement plan", exact: true });
+  await expect(offer.getByText("made on this device, not AI", { exact: false })).toBeVisible();
+  await expect(offer.getByText("Skim the headings and write 3 questions")).toBeVisible();
   // "Sign in" opens the Profile & account panel on its sign-in form.
   await planning.getByRole("button", { name: "Sign in", exact: true }).click();
   const account = page.getByRole("dialog", { name: "Profile and account" });
@@ -49,10 +53,10 @@ test("hosted guests get the full workspace, account-only features ask to sign in
   await page.keyboard.press("Escape");
   await expect(account).toBeHidden();
 
-  // Planning by hand builds an editable checklist with no server involved.
-  await planning.getByRole("button", { name: "Steps", exact: true }).click();
+  // Using it makes an editable checklist with no server involved.
+  await offer.getByRole("button", { name: "Use reviewed plan" }).click();
   await expect(
-    page.getByRole("checkbox", { name: "Choose one small outcome for this intention" }),
+    page.getByRole("checkbox", { name: "Skim the headings and write 3 questions" }),
   ).toBeVisible();
 
   await visitWorkspace(page, "Music");

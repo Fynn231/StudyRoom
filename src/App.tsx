@@ -318,7 +318,8 @@ function SessionApp({ endpoint, welcome = false }: { endpoint?: string; welcome?
     setIntentionError("");
     setSubmitted(draft.trim());
     navigate("plan");
-    if (accountMode(auth) === "account") setPlanningRequest((n) => n + 1);
+    // Accounts ask AI; guests get the built-in plan. Local mode waits for a choice.
+    if (accountMode(auth) !== "local") setPlanningRequest((n) => n + 1);
   }
 
   const [clockChoice, setClockChoice] = useState<"personal" | "room" | null>("personal");
