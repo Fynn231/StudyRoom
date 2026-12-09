@@ -30,7 +30,7 @@ const steps: { view: WorkspaceView; title: string; text: string }[] = [
   {
     view: "study",
     title: "Ready when you are.",
-    text: "Your real setup is still here. Finish the walkthrough, then choose Start focus yourself. Guide is always available if you want another look.",
+    text: "Your real setup is still here. Finish the walkthrough, then choose Start focus yourself. Guide is always available if you want another look. Finished sessions also unlock Locked In, a darker focus mode with atmospheres to collect.",
   },
 ];
 export function Walkthrough({ navigate }: { navigate: (view: WorkspaceView) => void }) {
@@ -75,7 +75,8 @@ export function Walkthrough({ navigate }: { navigate: (view: WorkspaceView) => v
             }
           }}
         >
-          <div>
+          {/* Keyed so each step's words ease in. */}
+          <div key={step}>
             <p className="eyebrow">
               WALKTHROUGH · {step + 1} / {steps.length}
             </p>

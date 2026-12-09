@@ -3,6 +3,37 @@
 export type BuiltInStep = { title: string; checkpoint: string; share: number };
 
 const KINDS: Array<[RegExp, BuiltInStep[]]> = [
+  // First, so a cover letter is not treated as an essay.
+  [
+    /\b(job (apps?|applications?|hunt(ing)?|search)|apply(ing)? (to|for)|internships?|(my|a) resume|cover letters?)\b/i,
+    [
+      {
+        title: "Pick the roles to apply for in this session",
+        checkpoint: "A short list with a link for each.",
+        share: 0.12,
+      },
+      {
+        title: "Read the first posting and note what it asks for",
+        checkpoint: "3 requirements, each matched to something you have done.",
+        share: 0.18,
+      },
+      {
+        title: "Tailor your resume and answers, then check every claim is true",
+        checkpoint: "1 application ready, with nothing invented or overstated.",
+        share: 0.35,
+      },
+      {
+        title: "Submit it and do the next one the same way",
+        checkpoint: "Each sent application reread once before sending.",
+        share: 0.25,
+      },
+      {
+        title: "Record what you sent and when to follow up",
+        checkpoint: "1 line per application.",
+        share: 0.1,
+      },
+    ],
+  ],
   [
     /\b(exam|test|quiz|midterm|finals?)\b/i,
     [

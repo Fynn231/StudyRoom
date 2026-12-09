@@ -41,7 +41,7 @@ test("hosted guests get the full workspace, account-only features ask to sign in
   await expect(planning.getByText("Sign in for free AI planning", { exact: false })).toBeVisible();
   await expect(planning.getByLabel("Use AI for planning choices")).toHaveCount(0);
   // Plan session offers a built-in plan that fits the kind of work and the focus length.
-  const offer = page.getByRole("region", { name: "Review replacement plan", exact: true });
+  const offer = page.getByRole("region", { name: "Suggested plan", exact: true });
   await expect(offer.getByText("made on this device, not AI", { exact: false })).toBeVisible();
   await expect(offer.getByText("Skim the headings and write 3 questions")).toBeVisible();
   // "Sign in" opens the Profile & account panel on its sign-in form.

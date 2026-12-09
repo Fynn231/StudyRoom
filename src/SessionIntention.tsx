@@ -195,6 +195,9 @@ export function SessionIntention({
     const version = revision.current;
     const current = () =>
       active.current === controller && !controller.signal.aborted && revision.current === version;
+    // With no plan yet, say a built-in one is waiting instead of "unchanged".
+    const first = !refine && !roadmap;
+    const ready = "A built-in plan is ready for you below.";
     // A first plan should never end in a dead end; a refinement keeps what you have.
     const offerBuiltIn = () => {
       if (refine) return;
@@ -212,7 +215,9 @@ export function SessionIntention({
         cancel();
         offerBuiltIn();
         setError(
-          "AI timed out. Your plan is unchanged. Paste a brief to derive a local checklist.",
+          first
+            ? `AI timed out. ${ready}`
+            : "AI timed out. Your plan is unchanged. Paste a brief to derive a local checklist.",
         );
       }
     }, 65000);
@@ -278,11 +283,13 @@ export function SessionIntention({
         });
     } catch (e) {
       if (current()) offerBuiltIn();
+      const failure = e instanceof Error && e.message.startsWith("Free AI ") ? e.message : "";
       if (current())
         setError(
-          e instanceof Error && e.message.startsWith("Free AI ")
-            ? e.message
-            : "AI unavailable or returned an invalid plan. Your current plan is unchanged. Use the rule-based pasted brief fallback or retry explicitly.",
+          first
+            ? `${failure.includes("busy") ? "Free AI is busy or rate-limited right now." : failure ? "Free AI is unavailable." : "AI could not make a plan."} ${ready}`
+            : failure ||
+                "AI unavailable or returned an invalid plan. Your current plan is unchanged. Use the rule-based pasted brief fallback or retry explicitly.",
         );
     } finally {
       clearTimeout(timeout);
@@ -296,6 +303,10 @@ export function SessionIntention({
   // Re-renders, typing, duration changes and theme changes never send a request.
   const handledRequest = useRef(0);
   const planningPanel = useRef<HTMLElement | null>(null);
+  const suggestion = useRef<HTMLElement | null>(null);
+  useEffect(() => {
+    if (candidate) suggestion.current?.scrollIntoView?.({ block: "nearest", behavior: "auto" });
+  }, [candidate]);
   useEffect(() => {
     if (!submitted || requestSequence <= handledRequest.current) return;
     handledRequest.current = requestSequence;
@@ -430,13 +441,19 @@ export function SessionIntention({
         </p>
       )}
       {candidate && (
-        <section className="optional-panel" aria-label="Review replacement plan">
-          <h3>Review replacement plan</h3>
+        <section
+          ref={suggestion}
+          className="optional-panel"
+          aria-label={roadmap ? "Review replacement plan" : "Suggested plan"}
+        >
+          <h3>{roadmap ? "Review replacement plan" : "Suggested plan"}</h3>
           <p>{candidate.label}</p>
-          <p className="quiet-note">
-            Applying replaces the current session checklist, including edits and completion. Saved
-            copies remain unchanged. Editing the current plan discards this suggestion.
-          </p>
+          {roadmap && (
+            <p className="quiet-note">
+              Applying replaces the current session checklist, including edits and completion. Saved
+              copies remain unchanged. Editing the current plan discards this suggestion.
+            </p>
+          )}
           <ol>
             {candidate.roadmap.steps.map((s) => (
               <li key={s.id}>

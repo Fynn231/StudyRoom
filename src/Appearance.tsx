@@ -73,7 +73,9 @@ export function Appearance({
   onEffectChange,
   onMotionChange,
   lockedPicker,
+  onThemeChange,
 }: {
+  onThemeChange?: (name: string) => void;
   onChange: (background: string | undefined) => void;
   onEffectChange: (effect: FlowerEffect) => void;
   onMotionChange?: (colors: readonly string[] | null) => void;
@@ -103,10 +105,20 @@ export function Appearance({
   }
   useEffect(() => {
     onMotionChange?.(motionOn ? colors : null);
+    onThemeChange?.(selected);
     onChange(selected === "default" ? undefined : customGradient(colors[0], colors[1])!);
     const theme = EFFECT_THEMES[selected];
     onEffectChange(theme ? (falling ? theme.moving : theme.still) : "none");
-  }, [motionOn, colors, selected, falling, onMotionChange, onChange, onEffectChange]);
+  }, [
+    motionOn,
+    colors,
+    selected,
+    falling,
+    onMotionChange,
+    onChange,
+    onEffectChange,
+    onThemeChange,
+  ]);
   const [text, setText] = useState(colors);
   useEffect(() => {
     setText(colors);
