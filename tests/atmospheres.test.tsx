@@ -5,10 +5,11 @@ import { JSDOM } from 'jsdom';
 import { App } from '../src/App.js';
 import { StorageAccountProvider } from '../src/privateStorage.js';
 
-async function setup(t: { after: (fn: () => void) => void }, stored?: string, owner: string | null = null) {
+async function setup(t: { after: (fn: () => void) => void }, stored?: string, owner: string | null = null, studied = '5000') {
   const dom = new JSDOM('<!doctype html><html><body></body></html>', { url: 'http://localhost' });
   const prefix = owner === null ? '' : `studyroom.account.${encodeURIComponent(owner)}.`;
   dom.window.sessionStorage.setItem(prefix + 'studyroom.lockIn', '1');
+  dom.window.localStorage.setItem(prefix + 'studyroom.studiedMinutes.v1', studied);
   if (stored !== undefined) dom.window.localStorage.setItem(prefix + 'studyroom.lockedAtmosphere.v1', stored);
   Object.assign(globalThis, { window: dom.window, document: dom.window.document, HTMLElement: dom.window.HTMLElement, IS_REACT_ACT_ENVIRONMENT: true });
   const rtl = await import('@testing-library/react');
@@ -94,4 +95,14 @@ test('motion off is explicit and visibility events pause only the background', a
   v.fireEvent(v.dom.window.document, new v.dom.window.Event('visibilitychange'));
   assert.equal(v.container.querySelector('.locked-atmosphere')?.getAttribute('data-paused'), 'false');
   assert.equal(v.container.querySelector('.locked-atmosphere')?.getAttribute('data-motion'), 'false');
+});
+
+test('atmospheres open with study time and a locked choice falls back without being forgotten', async t => {
+  const stored = JSON.stringify({ id: 'event-horizon', motion: true });
+  const v = await setup(t, stored, null, '120');
+  assert.equal(v.container.querySelector('.locked-atmosphere')?.getAttribute('data-atmosphere'), 'obsidian-static');
+  v.fireEvent.click(v.q.getByText('Atmosphere', { selector: 'summary' }));
+  assert.equal((v.q.getByRole('button', { name: /Event Horizon/ }) as HTMLButtonElement).disabled, true);
+  assert.equal((v.q.getByRole('button', { name: /Undertow/ }) as HTMLButtonElement).disabled, false);
+  assert.equal(v.dom.window.localStorage.getItem('studyroom.lockedAtmosphere.v1'), stored);
 });

@@ -1,0 +1,194 @@
+/* Each theme colours its own text and buttons; dark enough to read on near-white paper. */
+.room-backdrop[data-theme="Sage"] {
+  --theme: #3f5c3d;
+}
+.room-backdrop[data-theme="Peach Glow"] {
+  --theme: #8f3f38;
+}
+.room-backdrop[data-theme="Lavender Mist"] {
+  --theme: #55427a;
+}
+.room-backdrop[data-theme="Ocean Haze"] {
+  --theme: #1f5663;
+}
+.room-backdrop[data-theme="Forest Study"] {
+  --theme: #2b4a3e;
+}
+.room-backdrop[data-theme="Rosewood"] {
+  --theme: #74344a;
+}
+.room-backdrop[data-theme="Blue Hour"] {
+  --theme: #2f4370;
+}
+.room-backdrop[data-theme="Juliette"] {
+  --theme: #7a5410;
+}
+.room-backdrop[data-theme="Moon Garden"] {
+  --theme: #33456e;
+}
+.room-backdrop[data-theme="Autumn Letters"] {
+  --theme: #84401f;
+}
+.room-backdrop[data-theme="Winter Window"] {
+  --theme: #355579;
+}
+.room-backdrop[data-theme="Spring Blossom"] {
+  --theme: #8c3a5c;
+}
+.room-backdrop[data-theme="Summer Meadow"] {
+  --theme: #1f5a80;
+}
+.room-backdrop[data-theme]:not(.lock-in-mode) {
+  --ink: color-mix(in srgb, var(--theme) 45%, #161616);
+  --muted: color-mix(in srgb, var(--theme) 50%, #2e2e2e);
+  --green: var(--theme);
+  --accent: var(--theme);
+  --paper: color-mix(in srgb, var(--theme) 4%, #fffefb);
+  --line: color-mix(in srgb, var(--theme) 24%, #ffffff);
+  color: var(--ink);
+}
+.room-backdrop[data-theme]:not(.lock-in-mode) :is(button, input, select, textarea) {
+  border-color: color-mix(in srgb, var(--theme) 40%, #ffffff);
+}
+.room-backdrop[data-theme]:not(.lock-in-mode) button:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--theme) 14%, #ffffff);
+}
+.room-backdrop[data-theme]:not(.lock-in-mode) button.primary {
+  background: var(--theme);
+  border-color: var(--theme);
+  color: #ffffff;
+}
+.room-backdrop[data-theme]:not(.lock-in-mode) button.primary:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--theme) 80%, #000000);
+}
+
+/* Locked In takes its tint from the atmosphere. */
+.room-backdrop.lock-in-mode {
+  --paper: color-mix(in srgb, var(--locked-accent) 8%, #0d0f12);
+  --ink: color-mix(in srgb, var(--locked-accent) 14%, #e8ecee);
+  --muted: color-mix(in srgb, var(--locked-accent) 30%, #bcc4ca);
+  --line: color-mix(in srgb, var(--locked-accent) 34%, #3b4248);
+}
+.room-backdrop.lock-in-mode :is(button, .launch-link):not(.primary, .wordmark, :disabled) {
+  background: color-mix(in srgb, var(--locked-accent) 13%, #15181c);
+  border-color: color-mix(in srgb, var(--locked-accent) 55%, #555c63);
+}
+.room-backdrop.lock-in-mode :is(button, .launch-link):not(.primary, .wordmark, :disabled):hover {
+  background: color-mix(in srgb, var(--locked-accent) 28%, #1b1f24);
+}
+.room-backdrop.lock-in-mode button.primary:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--locked-accent) 75%, #ffffff);
+}
+.room-backdrop.lock-in-mode :is(input, textarea, select) {
+  background: color-mix(in srgb, var(--locked-accent) 7%, #171b20);
+  border-color: color-mix(in srgb, var(--locked-accent) 45%, #666e75);
+}
+
+/* Buttons ease between states, and what a button reveals eases in. */
+@media (prefers-reduced-motion: no-preference) {
+  .room-backdrop :is(button, .launch-link, summary) {
+    transition:
+      background-color 0.25s ease,
+      border-color 0.25s ease,
+      box-shadow 0.25s ease,
+      transform 0.15s ease;
+  }
+  .room-backdrop button:active:not(:disabled) {
+    transform: scale(0.97);
+  }
+  .room-backdrop
+    :is(.optional-panel, .walkthrough-panel > div, .locked-in-card, .appearance-panel) {
+    animation: reveal 0.3s ease backwards;
+  }
+}
+@keyframes reveal {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
+.locked-in-teaser {
+  position: relative;
+}
+.locked-in-teaser > summary,
+.locked-in-entry {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 46px;
+  padding: 0 14px;
+  border: 1px dashed color-mix(in srgb, var(--accent) 55%, transparent);
+  border-radius: 8px;
+  font-weight: 600;
+  cursor: pointer;
+  list-style: none;
+}
+.locked-in-entry {
+  border-style: solid;
+}
+.locked-in-teaser > summary::-webkit-details-marker {
+  display: none;
+}
+.locked-in-card {
+  position: absolute;
+  z-index: 30;
+  top: calc(100% + 8px);
+  left: 0;
+  width: min(300px, 78vw);
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--paper);
+  color: var(--ink);
+  box-shadow: 0 12px 30px #0003;
+}
+.locked-in-card progress {
+  width: 100%;
+  accent-color: var(--accent);
+}
+.sc-unlock {
+  padding: 10px 14px;
+  border: 1px solid var(--accent);
+  border-radius: 10px;
+}
+.locked-in-teaser > summary,
+.locked-in-entry {
+  white-space: nowrap;
+}
+.locked-in-card p {
+  margin: 8px 0 0;
+  line-height: 1.5;
+}
+.locked-in-card progress {
+  margin-top: 12px;
+}
+.room-backdrop.lock-in-mode button:disabled {
+  background: color-mix(in srgb, var(--locked-accent) 5%, #1d2024);
+  border-color: color-mix(in srgb, var(--locked-accent) 22%, #3b4248);
+  border-style: dashed;
+}
+
+/* Narrow phones: the lock alone, and a card that stays on screen. */
+@media (max-width: 420px) {
+  .locked-in-teaser > summary,
+  .locked-in-entry {
+    justify-content: center;
+    min-width: 46px;
+    padding: 0 10px;
+  }
+  .locked-in-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .locked-in-card {
+    position: fixed;
+    top: 132px;
+    right: 12px;
+    left: 12px;
+    width: auto;
+  }
+}

@@ -58,6 +58,7 @@ for (const [name, width, height] of [
   test(`${name}: timer-led layout, plans, imports, providers, all appearances and dark atmospheres`, async ({
     page,
   }, info) => {
+    await page.addInitScript(() => localStorage.setItem("studyroom.studiedMinutes.v1", "5000"));
     await page.setViewportSize({ width, height });
     const errors: string[] = [];
     page.on("pageerror", (e) => errors.push(e.message));
@@ -383,7 +384,7 @@ test("AI: honest unavailable state, built-in plan, pasted fallback and preserved
   await expect(
     page
       .getByRole("alert")
-      .filter({ hasText: "Free AI is unavailable. Your current plan is unchanged." }),
+      .filter({ hasText: "Free AI is unavailable. A built-in plan is ready for you below." }),
   ).toBeVisible();
   await page
     .getByLabel("Paste a brief or external plan", { exact: true })

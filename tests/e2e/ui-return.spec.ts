@@ -162,6 +162,7 @@ test("touch has a deliberate labelled mode switch in both directions", async ({
     baseURL,
   });
   const page = await context.newPage();
+  await page.addInitScript(() => localStorage.setItem("studyroom.studiedMinutes.v1", "5000"));
   await enter(page);
   const into = page.getByRole("button", { name: "Switch to locked in mode", exact: true });
   await expect(into).toBeVisible();

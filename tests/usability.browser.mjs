@@ -96,7 +96,7 @@ try{
   aiApp=createStudyServer(siteHandler,Date.now,{executable:process.execPath,script:resolve('server/codex-inference.cjs')});const liveUrl=await aiApp.listen(0),live=await tab(liveUrl);
   await until(()=>has(live,'Personal focus'),'live AI workspace');await set(live,'Your session intention','how to cook rice for 4');await click(live,'Plan session');
   await ev(live,`[...document.querySelectorAll('label')].find(x=>x.textContent.trim()==='Use local AI for planning choices').control.click()`);await click(live,'Time allocation');
-  await until(()=>has(live,'Review replacement plan'),'genuine local bridge reply',1300);assert.equal(await has(live,'rice'),true);await click(live,'Use reviewed plan');
+  await until(()=>has(live,'Use reviewed plan'),'genuine local bridge reply',1300);assert.equal(await has(live,'rice'),true);await click(live,'Use reviewed plan');
   const totals=await ev(live,`[...document.querySelectorAll('.session-plan input[type=number]')].map(x=>Number(x.value))`);assert.ok(totals.length>0);assert.ok(totals.every(n=>Number.isInteger(n)&&n>=1));assert.ok(totals.reduce((a,b)=>a+b,0)<=25);assert.equal(await timer(live),'25:00');assert.equal(await ev(live,'__sounds.length'),0);
   await shot(live,'genuine-ai-rice-desktop.png',1440,'.session-plan');await shot(live,'genuine-ai-rice-mobile.png',390,'.session-plan');genuineAI=true;
  }

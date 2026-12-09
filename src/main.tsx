@@ -13,6 +13,7 @@ import "./workspace.css";
 import "./immersive.css";
 import "./workspace-navigation.css";
 import "./methods.css";
+import "./themes.css";
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
