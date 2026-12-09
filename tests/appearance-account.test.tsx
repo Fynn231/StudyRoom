@@ -53,7 +53,7 @@ async function setup(t: { after: (fn: () => void) => void }) {
 }
 
 test("valid saved-theme reload clears stale HEX errors and re-enables Save", async (t) => {
-  const { render, fireEvent, within, waitFor } = await setup(t);
+  const { render, fireEvent, within, waitFor, act } = await setup(t);
   stubFetch(t, async (input) =>
     String(input) === "/api/config"
       ? Response.json({
@@ -89,6 +89,9 @@ test("valid saved-theme reload clears stale HEX errors and re-enables Save", asy
     assert.match(q.getByRole("status").textContent ?? "", /restored from your account/),
   );
   const input = q.getByLabelText("First custom HEX") as HTMLInputElement;
+  // Let the restored theme finish rendering and settling before typing over it.
+  await waitFor(() => assert.equal(input.value, moon.colors[0]));
+  await act(async () => {});
   fireEvent.change(input, { target: { value: "#bad" } });
   assert.equal(input.getAttribute("aria-invalid"), "true");
   fireEvent.click(q.getByRole("button", { name: "Reload saved appearance" }));
