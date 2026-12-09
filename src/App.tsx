@@ -1,4 +1,6 @@
 import { Walkthrough } from "./Walkthrough.js";
+import { LockedInButton } from "./LockedInButton.js";
+import { ATMOSPHERE_AT, studiedMinutes, unlockNews } from "./unlocks.js";
 import { FeaturePageIntro } from "./FeaturePageIntro.js";
 import {
   WorkspaceNavigation,
@@ -7,7 +9,7 @@ import {
 } from "./WorkspaceNavigation.js";
 import { useFocusView } from "./useFocusView.js";
 import { inviteCode, roomInvite, loopbackInvite } from "./invite.js";
-import { usePrivateStorage } from "./privateStorage.js";
+import { STORED_EVENT, usePrivateStorage } from "./privateStorage.js";
 import { useEffect, useId, useRef, useState, type CSSProperties } from "react";
 import { flushSync } from "react-dom";
 import { io, type Socket } from "socket.io-client";
@@ -63,6 +65,7 @@ import { ClassBuilder, ClassInvite } from "./ClassSession.js";
 import { readClassHash, type ClassSession } from "./classLink.js";
 import { ProgressOverview } from "./ProgressOverview.js";
 import {
+  ATMOSPHERES,
   LockedAtmosphere,
   AtmospherePicker,
   atmosphereStyle,
@@ -114,11 +117,27 @@ function SessionApp({ endpoint, welcome = false }: { endpoint?: string; welcome?
     }
   }, [focusView, view]);
   const [background, setBackground] = useState<string | undefined>();
+  const [themeName, setThemeName] = useState("default");
+  const [studied, setStudied] = useState(() => studiedMinutes(storage));
+  const [news, setNews] = useState<ReturnType<typeof unlockNews> | null>(null);
+  useEffect(() => {
+    // Completed here, in another tab, or brought down by account sync.
+    const read = () => setStudied(studiedMinutes(storage));
+    window.addEventListener("storage", read);
+    window.addEventListener(STORED_EVENT, read);
+    return () => {
+      window.removeEventListener("storage", read);
+      window.removeEventListener(STORED_EVENT, read);
+    };
+  }, [storage]);
   const [motionPalette, setMotionPalette] = useState<readonly string[] | null>(null);
   const [flowerEffect, setFlowerEffect] = useState<FlowerEffect>("none");
   const [atmospherePreference, setAtmospherePreference] = useState(() => readAtmosphere(storage));
   const [atmosphereStorageError, setAtmosphereStorageError] = useState("");
-  const { id: atmosphere, motion: atmosphereMotion } = atmospherePreference;
+  const { id: savedAtmosphere, motion: atmosphereMotion } = atmospherePreference;
+  // A choice that is not open yet falls back to the first one, without forgetting it.
+  const atmosphere: AtmosphereId =
+    ATMOSPHERE_AT[savedAtmosphere] <= studied ? savedAtmosphere : "obsidian-static";
   function chooseAtmosphere(id: AtmosphereId, motion = atmosphereMotion) {
     const preference = { id, motion };
     setAtmospherePreference(preference);
@@ -707,7 +726,11 @@ function SessionApp({ endpoint, welcome = false }: { endpoint?: string; welcome?
       focusRating: null,
     };
     const first = !creatorNoteSeen(storage);
+    const before = studiedMinutes(storage);
     const saved = saveSession(record, storage);
+    const after = studiedMinutes(storage);
+    setStudied(after);
+    setNews(unlockNews(before, after, Object.fromEntries(ATMOSPHERES.map((t) => [t.id, t.name]))));
     setCompletionFirst(first);
     setStorageError(saved.ok ? "" : (saved.error ?? "The session could not be saved."));
     setCompletion(record);
@@ -803,6 +826,9 @@ function SessionApp({ endpoint, welcome = false }: { endpoint?: string; welcome?
     <CopyContext.Provider value={c}>
       <div
         data-active-view={view}
+        data-theme={
+          lockIn || themeName === "default" || themeName === "custom" ? undefined : themeName
+        }
         data-focus-options={focusOptionsOpen || undefined}
         className={`room-backdrop${lockIn ? " lock-in-mode" : ""}${focusView ? " focus-view" : ""}`}
         style={
@@ -867,14 +893,18 @@ function SessionApp({ endpoint, welcome = false }: { endpoint?: string; welcome?
               <button className="home-link" onClick={showHome}>
                 Home
               </button>
-              {touchModes && (
-                <button
-                  className="home-link touch-mode-switch"
-                  aria-label={lockIn ? "Switch to normal mode" : "Switch to locked in mode"}
-                  onClick={lockIn ? exitLockIn : revealLockIn}
-                >
-                  Mode
-                </button>
+              {lockIn ? (
+                touchModes && (
+                  <button
+                    className="home-link touch-mode-switch"
+                    aria-label="Switch to normal mode"
+                    onClick={exitLockIn}
+                  >
+                    Mode
+                  </button>
+                )
+              ) : (
+                <LockedInButton studied={studied} onEnter={revealLockIn} />
               )}
             </div>
             <span className="connection" role="status">
@@ -893,12 +923,14 @@ function SessionApp({ endpoint, welcome = false }: { endpoint?: string; welcome?
               onChange={setBackground}
               onEffectChange={setFlowerEffect}
               onMotionChange={setMotionPalette}
+              onThemeChange={setThemeName}
               lockedPicker={
                 lockIn ? (
                   <>
                     <AtmospherePicker
                       selected={atmosphere}
                       onSelect={(id) => chooseAtmosphere(id)}
+                      studied={studied}
                       motion={atmosphereMotion}
                       onMotion={(motion) => chooseAtmosphere(atmosphere, motion)}
                     />
@@ -1611,6 +1643,7 @@ function SessionApp({ endpoint, welcome = false }: { endpoint?: string; welcome?
           open={!!completion}
           record={completion}
           locked={lockIn}
+          unlocks={news}
           firstVisit={completionFirst}
           storageError={storageError}
           breakMinutes={breakOffer}

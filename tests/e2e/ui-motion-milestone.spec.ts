@@ -61,6 +61,7 @@ for (const [name, width, height] of [
   test(`${name} preserves identities, timers and drafts across normal and locked appearances`, async ({
     page,
   }, info) => {
+    await page.addInitScript(() => localStorage.setItem("studyroom.studiedMinutes.v1", "5000"));
     await page.setViewportSize({ width, height });
     const errors: string[] = [];
     page.on("pageerror", (e) => errors.push(e.message));

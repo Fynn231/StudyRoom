@@ -1,6 +1,7 @@
 import { usePrivateStorage } from "./privateStorage.js";
 import { useEffect, useId, useRef, useState } from "react";
 import { useSyncOn } from "./ProgressSync.js";
+import { amount } from "./unlocks.js";
 import { clearSessions, rateSession, type SessionRecord } from "./sessionRecords.js";
 
 const FULL_NOTE =
@@ -62,7 +63,9 @@ export function SessionComplete({
   breakMinutes = null,
   onBreak,
   onClose,
+  unlocks = null,
 }: {
+  unlocks?: { opened: string[]; next: { name: string; minutes: number } | null } | null;
   open: boolean;
   record: SessionRecord | null;
   locked: boolean;
@@ -188,6 +191,16 @@ export function SessionComplete({
             <dd>{steps}</dd>
           </div>
         </dl>
+
+        {unlocks && unlocks.opened.length > 0 ? (
+          <p className="sc-unlock">
+            <strong>Unlocked:</strong> {unlocks.opened.join(", ")}
+          </p>
+        ) : unlocks?.next ? (
+          <p className="quiet-note">
+            {amount(unlocks.next.minutes)} more studying opens {unlocks.next.name}.
+          </p>
+        ) : null}
 
         {breakMinutes !== null && onBreak && (
           <button className="sc-break" onClick={() => onBreak(breakMinutes)}>
