@@ -97,12 +97,13 @@ test('motion off is explicit and visibility events pause only the background', a
   assert.equal(v.container.querySelector('.locked-atmosphere')?.getAttribute('data-motion'), 'false');
 });
 
-test('atmospheres open with study time and a locked choice falls back without being forgotten', async t => {
-  const stored = JSON.stringify({ id: 'event-horizon', motion: true });
-  const v = await setup(t, stored, null, '120');
-  assert.equal(v.container.querySelector('.locked-atmosphere')?.getAttribute('data-atmosphere'), 'obsidian-static');
-  v.fireEvent.click(v.q.getByText('Atmosphere', { selector: 'summary' }));
-  assert.equal((v.q.getByRole('button', { name: /Event Horizon/ }) as HTMLButtonElement).disabled, true);
-  assert.equal((v.q.getByRole('button', { name: /Undertow/ }) as HTMLButtonElement).disabled, false);
-  assert.equal(v.dom.window.localStorage.getItem('studyroom.lockedAtmosphere.v1'), stored);
+test('rooms other than Locked In have their own look and no atmosphere picker', async t => {
+  const v = await setup(t);
+  v.dom.window.sessionStorage.setItem('studyroom.mode', 'deep-sea');
+  v.rerender(<React.StrictMode><StorageAccountProvider account={null}><App key="again" /></StorageAccountProvider></React.StrictMode>);
+  const layer = v.container.querySelector('.locked-atmosphere')!;
+  assert.equal(layer.getAttribute('data-atmosphere'), 'deep-sea');
+  assert.ok(layer.querySelector('canvas.locked-canvas'));
+  assert.equal(v.container.querySelector('.room-backdrop')?.getAttribute('data-mode'), 'deep-sea');
+  assert.equal(v.dom.window.document.title, 'Study Room — Deep Sea');
 });

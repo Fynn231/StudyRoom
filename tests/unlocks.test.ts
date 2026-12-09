@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { ATMOSPHERES } from "../src/LockedAtmospheres.js";
-import { ATMOSPHERE_AT, STUDIED_KEY, studiedMinutes, unlockNews } from "../src/unlocks.js";
+import { MODES } from "../src/modes.js";
+import { LOCKED_IN_AT, STUDIED_KEY, studiedMinutes, unlockNews } from "../src/unlocks.js";
 import { SESSIONS_KEY } from "../src/sessionRecords.js";
 
 const session = (id: string, focusedMs: number) => ({
@@ -33,9 +33,16 @@ test("studied time adds up and is kept when history is cleared", () => {
   assert.equal(s.getItem(STUDIED_KEY), "50");
 });
 
-test("every atmosphere has a threshold and news names what just opened", () => {
-  assert.deepEqual(Object.keys(ATMOSPHERE_AT).sort(), ATMOSPHERES.map((a) => a.id).sort());
-  const news = unlockNews(25, 50, {});
-  assert.deepEqual(news.opened, ["Locked In mode"]);
-  assert.equal(news.next!.minutes, 50);
+test("rooms open in order of study time and Locked In is the last", () => {
+  const times = MODES.map((m) => m.at);
+  assert.deepEqual(
+    times,
+    [...times].sort((x, y) => x - y),
+  );
+  assert.equal(MODES[MODES.length - 1].id, "locked-in");
+  assert.equal(LOCKED_IN_AT, 3600);
+  const news = unlockNews(170, 190);
+  assert.deepEqual(news.opened, ["Café room"]);
+  assert.deepEqual(news.next, { name: "the Night Train room", minutes: 290 });
+  assert.equal(unlockNews(3500, 3700).next, null);
 });

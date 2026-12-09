@@ -164,12 +164,13 @@ test("touch has a deliberate labelled mode switch in both directions", async ({
   const page = await context.newPage();
   await page.addInitScript(() => localStorage.setItem("studyroom.studiedMinutes.v1", "5000"));
   await enter(page);
-  const into = page.getByRole("button", { name: "Switch to locked in mode", exact: true });
-  await expect(into).toBeVisible();
-  const b = await into.boundingBox();
+  const menu = page.locator(".modes-menu > summary");
+  await expect(menu).toBeVisible();
+  const b = await menu.boundingBox();
   expect(b!.height).toBeGreaterThanOrEqual(44);
   expect(b!.width).toBeGreaterThanOrEqual(44);
-  await into.tap();
+  await menu.tap();
+  await page.getByRole("button", { name: "Enter Locked In", exact: true }).tap();
   await expect(page.locator(".lock-in-mode")).toHaveCount(1);
   await page.getByRole("button", { name: "Switch to normal mode", exact: true }).tap();
   await expect(page.locator(".lock-in-mode")).toHaveCount(0);
