@@ -1,3 +1,4 @@
+import { framePacer } from "./sceneKit.js";
 import { memo, useEffect, useRef } from "react";
 import type { MethodId } from "./studyMethods.js";
 /**
@@ -589,15 +590,15 @@ export const StageScene = memo(function StageScene({
       if (w && h) paint[method](g, w, h, time.current, shown.current);
     };
     const active = () => onScreen && !document.hidden && !media?.matches;
+    const pace = framePacer();
     const loop = (now: number) => {
       frame = window.requestAnimationFrame(loop);
-      // Slow scenery needs few frames: 20 a second while you work, 12 while idle.
-      if (last !== null && now - last < (target.current > 0 ? 48 : 80)) return;
+      if (last !== null && !pace.due(now - last)) return;
       const step = last === null ? 0 : Math.min((now - last) / 1000, 0.1);
       last = now;
       time.current += step;
       shown.current += (target.current - shown.current) * Math.min(1, step * 1.5);
-      draw();
+      pace.time(draw);
     };
     const sync = () => {
       window.cancelAnimationFrame(frame);

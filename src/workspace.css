@@ -1122,3 +1122,23 @@ details[open] > summary[data-hint]::after {
     font-size: max(16px, 1em);
   }
 }
+
+/* Moon Garden's blooms carry a little of their own light, and its stars twinkle.
+   A painted halo, not a CSS filter: filters on moving bodies stutter. */
+.natural-flowers[data-kind="moon"] > svg.flower {
+  background: radial-gradient(circle closest-side, rgba(196, 218, 255, 0.55), transparent);
+}
+.natural-flowers > svg.flower {
+  will-change: transform;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .moon-stars > svg.star {
+    animation: star-twinkle 4s ease-in-out infinite;
+  }
+}
+@keyframes star-twinkle {
+  50% {
+    opacity: 0.25;
+    transform: scale(0.65);
+  }
+}

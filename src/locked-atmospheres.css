@@ -138,45 +138,6 @@
   }
 }
 
-/* 4 · ECLIPSE BLOOM — breathing corona, no particles */
-.locked-atmosphere[data-atmosphere="eclipse-bloom"] {
-}
-.locked-atmosphere[data-atmosphere="eclipse-bloom"] .core {
-  position: absolute;
-  width: 190px;
-  height: 190px;
-  border-radius: 50%;
-  z-index: 1;
-  background: radial-gradient(
-    circle at 50% 50%,
-    #0a070d 0 46%,
-    rgba(185, 166, 201, 0.55) 47%,
-    rgba(185, 166, 201, 0.12) 60%,
-    transparent 72%
-  );
-  animation: locked-corona 11s ease-in-out infinite;
-}
-.locked-atmosphere[data-atmosphere="eclipse-bloom"] .halo {
-  position: absolute;
-  width: 520px;
-  height: 520px;
-  border-radius: 50%;
-  z-index: 0;
-  background: radial-gradient(circle, rgba(160, 138, 180, 0.18) 0%, transparent 62%);
-  animation: locked-corona 11s ease-in-out infinite reverse;
-}
-@keyframes locked-corona {
-  0%,
-  100% {
-    transform: scale(0.94);
-    opacity: 0.72;
-  }
-  50% {
-    transform: scale(1.06);
-    opacity: 1;
-  }
-}
-
 /* 5 · SHARD FIELD — slow diagonal parallax shards */
 .locked-atmosphere[data-atmosphere="shard-field"] {
 }
@@ -226,39 +187,6 @@
   to {
     transform: translateX(8%) skewY(2deg);
   }
-}
-
-/* 7 · SIGNAL SWEEP — rotating radar wedge + faint rings */
-.locked-atmosphere[data-atmosphere="signal-sweep"] {
-}
-.locked-atmosphere[data-atmosphere="signal-sweep"] .rings {
-  position: absolute;
-  width: 460px;
-  height: 460px;
-  border-radius: 50%;
-  z-index: 1;
-  background: repeating-radial-gradient(
-    circle,
-    rgba(120, 180, 160, 0.16) 0 1px,
-    transparent 1px 46px
-  );
-  opacity: 0.5;
-}
-.locked-atmosphere[data-atmosphere="signal-sweep"] .sweep {
-  position: absolute;
-  width: 460px;
-  height: 460px;
-  border-radius: 50%;
-  z-index: 2;
-  background: conic-gradient(
-    from 0deg,
-    rgba(140, 220, 190, 0.26),
-    rgba(140, 220, 190, 0.05) 42deg,
-    transparent 72deg,
-    transparent 360deg
-  );
-  animation: locked-spin 9s linear infinite;
-  mask: radial-gradient(circle, #000 60%, transparent 72%);
 }
 @keyframes locked-spin {
   to {
@@ -747,20 +675,6 @@
   stroke-width: 1.3;
   stroke-dasharray: 120 8 3 8;
 }
-.locked-atmosphere[data-atmosphere="eclipse-bloom"] :is(.core, .halo) {
-  left: 7%;
-  top: 36%;
-}
-.locked-atmosphere[data-atmosphere="eclipse-bloom"] .core {
-  width: 270px;
-  height: 270px;
-  margin: -135px;
-}
-.locked-atmosphere[data-atmosphere="eclipse-bloom"] .halo {
-  width: 640px;
-  height: 640px;
-  margin: -320px;
-}
 .locked-atmosphere[data-atmosphere="shard-field"] .shard {
   width: 60px;
   height: 160px;
@@ -780,17 +694,6 @@
     transparent 31px 45px
   );
   animation-direction: alternate;
-}
-.locked-atmosphere[data-atmosphere="signal-sweep"] :is(.rings, .sweep) {
-  left: 96%;
-  top: 46%;
-  width: 660px;
-  height: 660px;
-  margin: -330px;
-}
-.locked-atmosphere[data-atmosphere="signal-sweep"] .rings {
-  opacity: 0.8;
-  background-size: 100% 100%;
 }
 .locked-atmosphere[data-atmosphere="wireframe-drift"] .floor {
   inset: 30% -45% -35%;
@@ -857,13 +760,6 @@
 }
 /* Small screens keep clipped edge compositions, with no extra producers. */
 @media (max-width: 760px) {
-  .locked-atmosphere[data-atmosphere="eclipse-bloom"] :is(.core, .halo) {
-    top: 26%;
-    left: 0;
-  }
-  .locked-atmosphere[data-atmosphere="signal-sweep"] :is(.rings, .sweep) {
-    left: 110%;
-  }
   .locked-atmosphere[data-atmosphere="orbital-ash"] .ring {
     left: -35%;
   }
