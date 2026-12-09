@@ -36,10 +36,7 @@ const steps: { view: WorkspaceView; title: string; text: string }[] = [
 export function Walkthrough({ navigate }: { navigate: (view: WorkspaceView) => void }) {
   const [step, setStep] = useState<number | null>(null);
   const returnFocus = useRef<HTMLElement | null>(null);
-  // A page turn still waiting for its crossfade to start.
-  const pending = useRef<(() => void) | null>(null);
   function close(finish = false) {
-    pending.current?.();
     flushSync(() => setStep(null));
     if (finish) navigate("study");
     else {
@@ -55,24 +52,6 @@ export function Walkthrough({ navigate }: { navigate: (view: WorkspaceView) => v
         }
       }
     }
-  }
-  // Crossfade from one page to the next where the browser can.
-  function turn(next: number) {
-    pending.current?.();
-    const apply = () => {
-      if (pending.current !== apply) return;
-      pending.current = null;
-      flushSync(() => setStep(next));
-      navigate(steps[next].view);
-    };
-    pending.current = apply;
-    if (
-      !document.startViewTransition ||
-      document.hidden ||
-      window.matchMedia?.("(prefers-reduced-motion: reduce)").matches
-    )
-      apply();
-    else void document.startViewTransition(apply).ready.catch(() => {});
   }
   function start() {
     returnFocus.current = document.activeElement as HTMLElement;
@@ -96,7 +75,8 @@ export function Walkthrough({ navigate }: { navigate: (view: WorkspaceView) => v
             }
           }}
         >
-          <div>
+          {/* Keyed so each step's words ease in. */}
+          <div key={step}>
             <p className="eyebrow">
               WALKTHROUGH · {step + 1} / {steps.length}
             </p>
@@ -106,9 +86,24 @@ export function Walkthrough({ navigate }: { navigate: (view: WorkspaceView) => v
           <div className="walkthrough-actions">
             <button onClick={() => close()}>Skip walkthrough</button>
             <button onClick={() => close()}>Close walkthrough</button>
-            {step > 0 && <button onClick={() => turn(step - 1)}>Previous step</button>}
+            {step > 0 && (
+              <button
+                onClick={() => {
+                  setStep(step - 1);
+                  navigate(steps[step - 1].view);
+                }}
+              >
+                Previous step
+              </button>
+            )}
             {step < steps.length - 1 ? (
-              <button className="primary" onClick={() => turn(step + 1)}>
+              <button
+                className="primary"
+                onClick={() => {
+                  setStep(step + 1);
+                  navigate(steps[step + 1].view);
+                }}
+              >
                 Next step
               </button>
             ) : (
