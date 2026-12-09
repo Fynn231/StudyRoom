@@ -1,7 +1,8 @@
 import { Walkthrough } from "./Walkthrough.js";
 import { useTabCountdown } from "./tabCountdown.js";
-import { LockedInButton } from "./LockedInButton.js";
-import { ATMOSPHERE_AT, studiedMinutes, unlockNews } from "./unlocks.js";
+import { ModesMenu } from "./ModesMenu.js";
+import { isModeId, modeById, modeCopy, modeStyle, type ModeId } from "./modes.js";
+import { studiedMinutes, unlockNews } from "./unlocks.js";
 import { FeaturePageIntro } from "./FeaturePageIntro.js";
 import {
   WorkspaceNavigation,
@@ -66,7 +67,6 @@ import { ClassBuilder, ClassInvite } from "./ClassSession.js";
 import { readClassHash, type ClassSession } from "./classLink.js";
 import { ProgressOverview } from "./ProgressOverview.js";
 import {
-  ATMOSPHERES,
   LockedAtmosphere,
   AtmospherePicker,
   atmosphereStyle,
@@ -135,10 +135,7 @@ function SessionApp({ endpoint, welcome = false }: { endpoint?: string; welcome?
   const [flowerEffect, setFlowerEffect] = useState<FlowerEffect>("none");
   const [atmospherePreference, setAtmospherePreference] = useState(() => readAtmosphere(storage));
   const [atmosphereStorageError, setAtmosphereStorageError] = useState("");
-  const { id: savedAtmosphere, motion: atmosphereMotion } = atmospherePreference;
-  // A choice that is not open yet falls back to the first one, without forgetting it.
-  const atmosphere: AtmosphereId =
-    ATMOSPHERE_AT[savedAtmosphere] <= studied ? savedAtmosphere : "obsidian-static";
+  const { id: atmosphere, motion: atmosphereMotion } = atmospherePreference;
   function chooseAtmosphere(id: AtmosphereId, motion = atmosphereMotion) {
     const preference = { id, motion };
     setAtmospherePreference(preference);
@@ -178,6 +175,22 @@ function SessionApp({ endpoint, welcome = false }: { endpoint?: string; welcome?
   const [lockIn, setLockIn] = useState(() => {
     try {
       return sessionStorage.getItem("studyroom.lockIn") === "1";
+    } catch {
+      return false;
+    }
+  });
+  const [modeId, setModeId] = useState<ModeId>(() => {
+    try {
+      const saved = sessionStorage.getItem("studyroom.mode");
+      return isModeId(saved) ? saved : "locked-in";
+    } catch {
+      return "locked-in";
+    }
+  });
+  // The secret gesture opens every room for this tab, so the app can be shown off.
+  const [showcase, setShowcase] = useState(() => {
+    try {
+      return sessionStorage.getItem("studyroom.showcase") === "1";
     } catch {
       return false;
     }
@@ -222,10 +235,11 @@ function SessionApp({ endpoint, welcome = false }: { endpoint?: string; welcome?
     },
     [],
   );
-  function changeMode(next: boolean) {
+  function changeMode(next: boolean, room?: ModeId) {
     const epoch = ++modeEpoch.current;
     modeTransition.current?.skipTransition();
     const apply = () => {
+      if (room) setModeId(room);
       setLockIn(next);
     };
     if (
@@ -256,8 +270,19 @@ function SessionApp({ endpoint, welcome = false }: { endpoint?: string; welcome?
     changeMode(false);
   }
   function revealLockIn() {
+    // The hidden gestures open Locked In, and every room with it, for this tab.
     lockInTouched.current = true;
-    changeMode(true);
+    setShowcase(true);
+    try {
+      sessionStorage.setItem("studyroom.showcase", "1");
+    } catch {
+      /* this tab only */
+    }
+    changeMode(true, "locked-in");
+  }
+  function enterMode(id: ModeId) {
+    lockInTouched.current = true;
+    changeMode(true, id);
   }
   function tapBrand() {
     const now = performance.now();
@@ -271,10 +296,11 @@ function SessionApp({ endpoint, welcome = false }: { endpoint?: string; welcome?
     if (!lockInTouched.current) return;
     try {
       sessionStorage.setItem("studyroom.lockIn", lockIn ? "1" : "0");
+      sessionStorage.setItem("studyroom.mode", modeId);
     } catch {
       /* storage unavailable: session-only */
     }
-  }, [lockIn]);
+  }, [lockIn, modeId]);
   useEffect(() => {
     // Symmetric hidden gestures: five L enters, five N leaves; Escape is an emergency exit.
     let presses: number[] = [];
@@ -316,7 +342,8 @@ function SessionApp({ endpoint, welcome = false }: { endpoint?: string; welcome?
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [lockIn]);
-  const c = lockIn ? lockedCopy : normalCopy;
+  const activeMode = modeById(modeId);
+  const c = lockIn ? (modeId === "locked-in" ? lockedCopy : modeCopy(modeId)) : normalCopy;
   useEffect(() => {
     document
       .querySelector('meta[name="theme-color"]')
@@ -646,11 +673,16 @@ function SessionApp({ endpoint, welcome = false }: { endpoint?: string; welcome?
   useEffect(() => {
     if (!rest || rest.over || restSeconds > 0) return;
     setRest({ ...rest, over: true });
-    if (chimeAllowed.current) void chime.current?.play(lockIn ? "locked" : "normal");
+    if (chimeAllowed.current)
+      void chime.current?.play(lockIn && modeId === "locked-in" ? "locked" : "normal");
   }, [rest, restSeconds]);
   // The tab shows the time left, so another tab or window can keep an eye on it.
   useTabCountdown(
-    lockIn ? "LOCKED IN — focus protocol" : "Study Room — focus together",
+    lockIn
+      ? modeId === "locked-in"
+        ? "LOCKED IN — focus protocol"
+        : `Study Room — ${activeMode.name}`
+      : "Study Room — focus together",
     running ? previewRemaining : rest && !rest.over ? restSeconds * 1000 : null,
     running ? "" : "Break",
   );
@@ -690,7 +722,7 @@ function SessionApp({ endpoint, welcome = false }: { endpoint?: string; welcome?
       ).then((ok) => {
         if (soundAttempt !== soundGeneration.current) return;
         if (ok && sound && chimeAllowed.current)
-          void chime.current?.play(lockIn ? "locked" : "normal");
+          void chime.current?.play(lockIn && modeId === "locked-in" ? "locked" : "normal");
         else chime.current?.cancel();
       });
       return;
@@ -713,7 +745,7 @@ function SessionApp({ endpoint, welcome = false }: { endpoint?: string; welcome?
               endsAt: performance.now() + (fresh ? durationMinutes! * 60000 : remaining),
             },
     );
-    if (sound) void chime.current?.play(lockIn ? "locked" : "normal");
+    if (sound) void chime.current?.play(lockIn && modeId === "locked-in" ? "locked" : "normal");
   }
   // tick projects independent private deadlines and authoritative room snapshots.
   void tick;
@@ -736,7 +768,7 @@ function SessionApp({ endpoint, welcome = false }: { endpoint?: string; welcome?
     const saved = saveSession(record, storage);
     const after = studiedMinutes(storage);
     setStudied(after);
-    setNews(unlockNews(before, after, Object.fromEntries(ATMOSPHERES.map((t) => [t.id, t.name]))));
+    setNews(unlockNews(before, after));
     setCompletionFirst(first);
     setStorageError(saved.ok ? "" : (saved.error ?? "The session could not be saved."));
     setCompletion(record);
@@ -836,10 +868,11 @@ function SessionApp({ endpoint, welcome = false }: { endpoint?: string; welcome?
           lockIn || themeName === "default" || themeName === "custom" ? undefined : themeName
         }
         data-focus-options={focusOptionsOpen || undefined}
+        data-mode={lockIn ? modeId : undefined}
         className={`room-backdrop${lockIn ? " lock-in-mode" : ""}${focusView ? " focus-view" : ""}`}
         style={
           {
-            ...atmosphereStyle(atmosphere),
+            ...(modeId === "locked-in" ? atmosphereStyle(atmosphere) : modeStyle(modeId)),
             background,
             "--normal-background":
               background ?? "linear-gradient(to bottom right,#ffffff 0%,#80a879 100%)",
@@ -858,7 +891,12 @@ function SessionApp({ endpoint, welcome = false }: { endpoint?: string; welcome?
           Skip to content
         </a>
         {lockIn && (
-          <LockedAtmosphere selected={atmosphere} motion={atmosphereMotion} progress={progress} />
+          <LockedAtmosphere
+            selected={modeId === "locked-in" ? atmosphere : modeId}
+            scene={activeMode.scene ?? undefined}
+            motion={atmosphereMotion}
+            progress={progress}
+          />
         )}
         {motionPalette && (
           <NormalGradient colors={motionPalette} suspended={lockIn || welcomeOpen} />
@@ -899,19 +937,24 @@ function SessionApp({ endpoint, welcome = false }: { endpoint?: string; welcome?
               <button className="home-link" onClick={showHome}>
                 Home
               </button>
-              {lockIn ? (
-                touchModes && (
-                  <button
-                    className="home-link touch-mode-switch"
-                    aria-label="Switch to normal mode"
-                    onClick={exitLockIn}
-                  >
-                    Mode
-                  </button>
-                )
-              ) : (
-                <LockedInButton studied={studied} onEnter={revealLockIn} />
-              )}
+              {lockIn
+                ? touchModes && (
+                    <button
+                      className="home-link touch-mode-switch"
+                      aria-label="Switch to normal mode"
+                      onClick={exitLockIn}
+                    >
+                      Mode
+                    </button>
+                  )
+                : null}
+              <ModesMenu
+                studied={studied}
+                showcase={showcase}
+                current={lockIn ? modeId : null}
+                onEnter={enterMode}
+                onLeave={exitLockIn}
+              />
             </div>
             <span className="connection" role="status">
               <i aria-hidden="true" className={connected ? "live" : ""} />
@@ -931,12 +974,16 @@ function SessionApp({ endpoint, welcome = false }: { endpoint?: string; welcome?
               onMotionChange={setMotionPalette}
               onThemeChange={setThemeName}
               lockedPicker={
-                lockIn ? (
+                lockIn && modeId !== "locked-in" ? (
+                  <p className="quiet-note">
+                    {activeMode.name} has its own look. Locked In lets you choose from fifteen
+                    atmospheres.
+                  </p>
+                ) : lockIn ? (
                   <>
                     <AtmospherePicker
                       selected={atmosphere}
                       onSelect={(id) => chooseAtmosphere(id)}
-                      studied={studied}
                       motion={atmosphereMotion}
                       onMotion={(motion) => chooseAtmosphere(atmosphere, motion)}
                     />
@@ -1032,8 +1079,10 @@ function SessionApp({ endpoint, welcome = false }: { endpoint?: string; welcome?
             {lockIn && (
               <aside className="lock-in-panel" aria-label="Lock In Mode">
                 <div>
-                  <p className="eyebrow">LOCKED IN</p>
-                  <strong>Nothing else, for now.</strong>
+                  <p className="eyebrow">{activeMode.name.toUpperCase()}</p>
+                  <strong>
+                    {modeId === "locked-in" ? "Nothing else, for now." : activeMode.line}
+                  </strong>
                 </div>
                 <span className="quiet-note">Five N presses or Escape returns to normal.</span>
               </aside>
@@ -1551,7 +1600,9 @@ function SessionApp({ endpoint, welcome = false }: { endpoint?: string; welcome?
                     soundGeneration.current++;
                     setSoundMessage("");
                     void chime.current?.prepare();
-                    void chime.current?.play(lockIn ? "locked" : "normal");
+                    void chime.current?.play(
+                      lockIn && modeId === "locked-in" ? "locked" : "normal",
+                    );
                   }}
                 >
                   Preview chime
@@ -1648,7 +1699,7 @@ function SessionApp({ endpoint, welcome = false }: { endpoint?: string; welcome?
         <SessionComplete
           open={!!completion}
           record={completion}
-          locked={lockIn}
+          locked={lockIn && modeId === "locked-in"}
           unlocks={news}
           firstVisit={completionFirst}
           storageError={storageError}
