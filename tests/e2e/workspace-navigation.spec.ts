@@ -130,8 +130,12 @@ test("repaired walkthrough keyboard dismissals focus the visible current page", 
       const start = page.getByRole("button", { name: "Start walkthrough", exact: true });
       await start.focus();
       await page.keyboard.press("Enter");
-      if (destination === "plan")
+      // Let each page move finish placing focus before the next key press.
+      await expect(page.locator('[data-page-heading="study"]')).toBeFocused();
+      if (destination === "plan") {
         await page.getByRole("button", { name: "Next step", exact: true }).click();
+        await expect(page.locator('[data-page-heading="plan"]')).toBeFocused();
+      }
       const close = page.getByRole("button", { name, exact: true });
       await close.focus();
       await page.keyboard.press("Enter");
