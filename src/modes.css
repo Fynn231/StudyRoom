@@ -1,0 +1,105 @@
+/* Rooms other than Locked In keep a softer, more human look. */
+.room-backdrop.lock-in-mode:not([data-mode="locked-in"]) :is(h1, h2, h3, .wordmark) {
+  font-family: ui-serif, Georgia, "Times New Roman", serif;
+  letter-spacing: -0.02em;
+}
+.room-backdrop.lock-in-mode:not([data-mode="locked-in"]) .timer-caption {
+  font-family: ui-serif, Georgia, serif;
+}
+.room-backdrop.lock-in-mode:not([data-mode="locked-in"]) .timer {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+.room-backdrop.lock-in-mode:not([data-mode="locked-in"]) :is(.focus-surface, .lock-in-panel) {
+  border-radius: 14px;
+}
+.room-backdrop.lock-in-mode:not([data-mode="locked-in"]) .focus-surface {
+  border-left-width: 1px;
+}
+
+.modes-menu {
+  position: relative;
+}
+.modes-menu > summary {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 46px;
+  padding: 0 14px;
+  border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent);
+  border-radius: 8px;
+  font-weight: 600;
+  cursor: pointer;
+  list-style: none;
+  white-space: nowrap;
+}
+.modes-menu > summary::-webkit-details-marker {
+  display: none;
+}
+.modes-card {
+  position: absolute;
+  z-index: 30;
+  top: calc(100% + 8px);
+  left: 0;
+  display: grid;
+  gap: 8px;
+  width: min(340px, 82vw);
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--paper);
+  color: var(--ink);
+  box-shadow: 0 12px 30px #0003;
+}
+.modes-card p {
+  margin: 0;
+  line-height: 1.5;
+}
+.modes-card progress {
+  width: 100%;
+  accent-color: var(--accent);
+}
+.mode-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 56px;
+  padding: 8px 12px;
+  text-align: left;
+}
+.mode-item > i {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+}
+.mode-item small {
+  display: block;
+  font-weight: 400;
+  line-height: 1.35;
+}
+.mode-item:disabled {
+  opacity: 0.62;
+  border-style: dashed;
+}
+@media (max-width: 420px) {
+  .modes-menu > summary {
+    justify-content: center;
+    min-width: 46px;
+    padding: 0 10px;
+  }
+  .modes-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .modes-card {
+    position: fixed;
+    top: 132px;
+    right: 12px;
+    left: 12px;
+    width: auto;
+  }
+}
