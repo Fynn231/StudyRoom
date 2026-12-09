@@ -1,4 +1,5 @@
 import { Walkthrough } from "./Walkthrough.js";
+import { useTabCountdown } from "./tabCountdown.js";
 import { LockedInButton } from "./LockedInButton.js";
 import { ATMOSPHERE_AT, studiedMinutes, unlockNews } from "./unlocks.js";
 import { FeaturePageIntro } from "./FeaturePageIntro.js";
@@ -317,7 +318,6 @@ function SessionApp({ endpoint, welcome = false }: { endpoint?: string; welcome?
   }, [lockIn]);
   const c = lockIn ? lockedCopy : normalCopy;
   useEffect(() => {
-    document.title = lockIn ? "LOCKED IN — focus protocol" : "Study Room — focus together";
     document
       .querySelector('meta[name="theme-color"]')
       ?.setAttribute("content", lockIn ? "#0a0a0a" : "#f5f2e9");
@@ -648,6 +648,12 @@ function SessionApp({ endpoint, welcome = false }: { endpoint?: string; welcome?
     setRest({ ...rest, over: true });
     if (chimeAllowed.current) void chime.current?.play(lockIn ? "locked" : "normal");
   }, [rest, restSeconds]);
+  // The tab shows the time left, so another tab or window can keep an eye on it.
+  useTabCountdown(
+    lockIn ? "LOCKED IN — focus protocol" : "Study Room — focus together",
+    running ? previewRemaining : rest && !rest.over ? restSeconds * 1000 : null,
+    running ? "" : "Break",
+  );
   const shared = room?.participants.find((p) => p.id === selfId)?.intention;
   function control(action: "start" | "pause" | "reset") {
     if (
