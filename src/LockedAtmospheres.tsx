@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import type { CSSProperties } from "react";
 import { ThemeScene, type SceneName } from "./ThemeScene.js";
+import { amount, ATMOSPHERE_AT } from "./unlocks.js";
 
 export const ATMOSPHERES = [
   {
@@ -476,7 +477,9 @@ export function AtmospherePicker({
   onSelect,
   motion,
   onMotion,
+  studied = 0,
 }: {
+  studied?: number;
   selected: AtmosphereId;
   onSelect: (id: AtmosphereId) => void;
   motion: boolean;
@@ -488,12 +491,18 @@ export function AtmospherePicker({
         Only your view. Your chosen atmosphere is saved privately on this device, separately from
         normal appearance. Never sent to the room.
       </p>
+      <p className="quiet-note">
+        {amount(studied)} studied.{" "}
+        {ATMOSPHERES.filter((t) => ATMOSPHERE_AT[t.id] <= studied).length} of {ATMOSPHERES.length}{" "}
+        atmospheres open.
+      </p>
       <div className="atmosphere-options" role="group" aria-label="LOCKED IN atmospheres">
         {ATMOSPHERES.map((t) => (
           <button
             type="button"
             key={t.id}
             aria-pressed={selected === t.id}
+            disabled={ATMOSPHERE_AT[t.id] > studied}
             onClick={() => onSelect(t.id)}
           >
             <span
@@ -509,7 +518,11 @@ export function AtmospherePicker({
             </span>
             <span>
               <strong>{t.name}</strong>
-              <small>{t.effect}</small>
+              <small>
+                {ATMOSPHERE_AT[t.id] > studied
+                  ? `Opens at ${amount(ATMOSPHERE_AT[t.id])}`
+                  : t.effect}
+              </small>
             </span>
           </button>
         ))}
