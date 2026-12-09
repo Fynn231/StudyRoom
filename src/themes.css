@@ -100,9 +100,6 @@
     :is(.optional-panel, .walkthrough-panel > div, .locked-in-card, .appearance-panel) {
     animation: reveal 0.3s ease backwards;
   }
-  .walkthrough-panel {
-    view-transition-name: walkthrough;
-  }
 }
 @keyframes reveal {
   from {
