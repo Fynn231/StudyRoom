@@ -41,11 +41,16 @@ for (const width of [1280, 390])
       page.evaluate(
         () => document.documentElement.scrollWidth <= document.documentElement.clientWidth,
       );
-    const accessible = async () =>
+    const accessible = async () => {
+      // Measure the page once it has finished easing in.
+      await page.waitForFunction(() =>
+        document.getAnimations().every((a) => (a as CSSAnimation).animationName !== "page-enter"),
+      );
       expect(
         (await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa"]).analyze())
           .violations,
       ).toEqual([]);
+    };
     const create = page.getByRole("button", { name: "Break it into steps", exact: true });
     await expect(create).toBeDisabled();
     await accessible();

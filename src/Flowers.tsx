@@ -26,8 +26,9 @@ const LEAF_TONES = [
   ["#fff09a", "#e8b822", "#ab7a12", "#8a5f10"],
   ["#f0604a", "#a81f2c", "#5e0f22", "#f59a86"],
 ];
-// A ginkgo only ever turns gold.
-const leafTone = (i: number) => (i % 4 === 2 ? 2 : Math.floor(i / 2) % 4);
+// Bodies are drawn in matching pairs, one for each side. A ginkgo only turns gold.
+const leafShape = (i: number) => Math.floor(i / 2) % 4;
+const leafTone = (i: number) => (leafShape(i) === 2 ? 2 : (leafShape(i) + Math.floor(i / 8)) % 4);
 // White, blue, lilac and moon-gold blooms.
 const MOON_TONES = [
   ["#ffffff", "#e9f2ff", "#b9cdf2", "#7f97cc"],
@@ -191,9 +192,9 @@ export const Flowers = memo(function Flowers({
                   ))}
                 </linearGradient>
               </defs>
-              <path d={LEAF_SHAPES[i % 4].blade} fill={`url(#leaf-shade-${i})`} />
+              <path d={LEAF_SHAPES[leafShape(i)].blade} fill={`url(#leaf-shade-${i})`} />
               <path
-                d={LEAF_SHAPES[i % 4].veins}
+                d={LEAF_SHAPES[leafShape(i)].veins}
                 fill="none"
                 stroke={LEAF_TONES[leafTone(i)][3]}
                 strokeWidth=".75"
