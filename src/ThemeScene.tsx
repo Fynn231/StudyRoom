@@ -1,6 +1,6 @@
 import { memo, useEffect, useRef } from "react";
 import { lockedPaints } from "./lockedScenes.js";
-import { TAU, glow, seed, wrap, type Paint } from "./sceneKit.js";
+import { TAU, framePacer, glow, seed, wrap, type Paint } from "./sceneKit.js";
 import { seasonPaints } from "./seasonScenes.js";
 
 /**
@@ -250,15 +250,15 @@ export const ThemeScene = memo(function ThemeScene({
     };
     let onScreen = true;
     const active = () => moving && !suspended && onScreen && !document.hidden && !media?.matches;
+    const pace = framePacer();
     const loop = (now: number) => {
       frame = window.requestAnimationFrame(loop);
-      // Slow scenery needs few frames: about 20 a second in the timer card, 11 behind the page.
-      if (last !== null && now - last < (contained ? 48 : 90)) return;
+      if (last !== null && !pace.due(now - last)) return;
       const step = last === null ? 0 : Math.min((now - last) / 1000, 0.1);
       last = now;
       time.current += step;
       shown.current += (target.current - shown.current) * Math.min(1, step * 1.5);
-      draw();
+      pace.time(draw);
     };
     const sync = () => {
       window.cancelAnimationFrame(frame);

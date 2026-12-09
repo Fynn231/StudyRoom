@@ -233,3 +233,21 @@
   clip-path: inset(50%);
   white-space: nowrap;
 }
+
+/* Changing page: the new one eases in instead of snapping. */
+@media (prefers-reduced-motion: no-preference) {
+  .workspace-section:not([hidden]) {
+    animation: page-enter 0.34s cubic-bezier(0.22, 0.7, 0.25, 1) backwards;
+  }
+  .workspace-navigation a {
+    transition:
+      background-color 0.22s ease,
+      color 0.22s ease;
+  }
+}
+@keyframes page-enter {
+  from {
+    opacity: 0.15;
+    transform: translateY(10px);
+  }
+}

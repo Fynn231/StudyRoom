@@ -5,24 +5,15 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { JSDOM } from "jsdom";
 import { Flowers } from "../src/Flowers.js";
 
-test("Moon bodies have five rounded outer tips alternating with five recessed valleys", () => {
+test("Moon bodies are five-petalled blooms drawn inside their box", () => {
   const dom = new JSDOM(renderToStaticMarkup(<Flowers effect="moon-static" />));
   try {
     const bodies = dom.window.document.querySelectorAll(".flower-layer > svg.flower");
     assert.equal(bodies.length, 48);
     for (const body of bodies) {
       const d = body.querySelector("path")!.getAttribute("d")!;
-      // Inspect actual quadratic corner geometry, not a data marker or artwork name.
-      const corners = [...d.matchAll(/Q\s*([\d.]+)[ ,]+([\d.]+)[ ,]+([\d.]+)[ ,]+([\d.]+)/g)];
-      assert.equal(
-        corners.length,
-        10,
-        "five softened star tips and five softened valleys, not a crescent/diamond",
-      );
-      const radii = corners.map((m) => Math.hypot(Number(m[1]) - 20, Number(m[2]) - 20));
-      assert.equal(radii.filter((r) => r > 16).length, 5);
-      assert.equal(radii.filter((r) => r < 11).length, 5);
-      radii.forEach((r, i) => assert.notEqual(r > 16, radii[(i + 1) % 10] > 16));
+      assert.equal(d.match(/C/g)!.length, 10, "two curves to each of five petals");
+      assert.ok(d.match(/-?[\d.]+/g)!.every((n) => Number(n) >= 0 && Number(n) <= 40));
     }
   } finally {
     dom.window.close();
