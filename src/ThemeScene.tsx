@@ -1,5 +1,6 @@
 import { memo, useEffect, useRef } from "react";
 import { lockedPaints } from "./lockedScenes.js";
+import { modePaints } from "./modeScenes.js";
 import { TAU, framePacer, glow, seed, wrap, type Paint } from "./sceneKit.js";
 import { seasonPaints } from "./seasonScenes.js";
 
@@ -15,7 +16,8 @@ export type SceneName =
   | "fireflies"
   | "embers"
   | keyof typeof seasonPaints
-  | keyof typeof lockedPaints;
+  | keyof typeof lockedPaints
+  | keyof typeof modePaints;
 
 // Evening skies for the timer card, dark enough to carry white text.
 export const STAGE_SKIES: Partial<Record<SceneName, string>> = {
@@ -36,6 +38,7 @@ export const STAGE_SKIES: Partial<Record<SceneName, string>> = {
 const paint: Record<SceneName, Paint> = {
   ...seasonPaints,
   ...lockedPaints,
+  ...modePaints,
   // Sage: dandelion seeds. More of them take flight as you focus.
   seeds(g, w, h, t, p) {
     const count = Math.round(16 + p * 28);
