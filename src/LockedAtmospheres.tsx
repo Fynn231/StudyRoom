@@ -33,7 +33,7 @@ export const ATMOSPHERES = [
   {
     id: "eclipse-bloom",
     name: "Eclipse Bloom",
-    effect: "Breathing corona · no particles",
+    effect: "A total eclipse with a circling diamond of light",
     colors: ["#07050a", "#b9a6c9", "#ece6f2"],
     background: "#060409",
     timer: "#ece6f2",
@@ -60,7 +60,7 @@ export const ATMOSPHERES = [
   {
     id: "signal-sweep",
     name: "Signal Sweep",
-    effect: "Radar wedge · concentric rings",
+    effect: "Radar that finds more as you focus",
     colors: ["#050a09", "#8cdcbe", "#e6f2ec"],
     background: "radial-gradient(120% 120% at 50% 50%, #0a1210 0%, #050a09 60%, #030605 100%)",
     timer: "#e6f2ec",
@@ -176,6 +176,8 @@ export function atmosphereStyle(id: AtmosphereId): CSSProperties {
   } as CSSProperties;
 }
 const PAINTED: Partial<Record<AtmosphereId, SceneName>> = {
+  "eclipse-bloom": "eclipse",
+  "signal-sweep": "radar",
   "event-horizon": "horizon",
   "midnight-rain": "rain",
   "deep-field": "warp",
@@ -289,13 +291,6 @@ function Effect({ selected }: { selected: AtmosphereId }) {
           </svg>
         </>
       );
-    case "eclipse-bloom":
-      return (
-        <>
-          <div className="halo"></div>
-          <div className="core"></div>
-        </>
-      );
     case "shard-field":
       return (
         <>
@@ -388,13 +383,6 @@ function Effect({ selected }: { selected: AtmosphereId }) {
             className="band"
             style={{ top: "68%", animationDuration: "27s" } as CSSProperties}
           ></div>
-        </>
-      );
-    case "signal-sweep":
-      return (
-        <>
-          <div className="rings"></div>
-          <div className="sweep"></div>
         </>
       );
     case "wireframe-drift":

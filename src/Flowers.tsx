@@ -1,6 +1,7 @@
 import { memo, useId, useRef, type CSSProperties } from "react";
 import type { FlowerEffect } from "./Appearance.js";
 import { DAHLIAS, dahliaPetals } from "./dahlia.js";
+import { LEAF_SHAPES, MOONFLOWER, MOONFLOWER_RIM, MOONFLOWER_VEINS } from "./gardenArt.js";
 import { useNaturalMotion } from "./naturalMotion.js";
 
 // Autumn keeps its reviewed 64-body field; Juliette and Moon retain 48 original bodies.
@@ -18,20 +19,22 @@ const BLOOMS = SCATTER.slice(0, 48).map((_, i) => {
   return { variety, petals: dahliaPetals(variety, i * 0.61) };
 });
 
-// Original five-point silhouette: softened tips alternate with deep, rounded valleys.
-// Keep this artwork independent of the existing placement and motion owner.
-const MOON_STAR =
-  "M19.1 3.9 Q20 2.1 20.9 3.9 L24.2 12.8 Q24.7 13.5 25.6 13.6 L35.4 14 Q37.2 14.5 35.8 15.8 L28.2 21.5 Q27.6 22.4 27.9 23.3 L30.6 32.8 Q30.6 34.7 29 33.7 L20.9 28.2 Q20 27.8 19.1 28.2 L11 33.7 Q9.4 34.7 9.4 32.8 L12.1 23.3 Q12.4 22.4 11.8 21.5 L4.2 15.8 Q2.8 14.5 4.6 14 L14.4 13.6 Q15.3 13.5 15.8 12.8 Z";
-
-const MAPLE_LEAF =
-  "M7 33L10 26L3 23L9 20L5 12L13 14L14 6L20 12L26 2L27 12L36 8L32 17L38 21L30 24L33 31L23 29L17 36L15 30Z";
-const OAK_LEAF =
-  "M6 35C8 30 4 28 8 25C3 22 7 16 13 19C10 12 17 8 21 13C20 6 28 3 31 8C37 5 39 11 34 14C39 18 34 24 29 21C32 28 25 32 21 28C21 35 13 37 11 32Z";
+// Lit side, middle, shadow, vein.
 const LEAF_TONES = [
-  ["#f7c25c", "#e08a2e", "#a85a22"],
-  ["#ef8a4c", "#c2492b", "#842a1e"],
-  ["#f6d675", "#d9a033", "#97661f"],
-  ["#d9604a", "#a32f2a", "#641a1c"],
+  ["#ffd873", "#ee9423", "#b4561b", "#7a3a14"],
+  ["#ff9455", "#d0402a", "#8a1f1c", "#ffbf8a"],
+  ["#fff09a", "#e8b822", "#ab7a12", "#8a5f10"],
+  ["#f0604a", "#a81f2c", "#5e0f22", "#f59a86"],
+];
+// Bodies are drawn in matching pairs, one for each side. A ginkgo only turns gold.
+const leafShape = (i: number) => Math.floor(i / 2) % 4;
+const leafTone = (i: number) => (leafShape(i) === 2 ? 2 : (leafShape(i) + Math.floor(i / 8)) % 4);
+// White, blue, lilac and moon-gold blooms.
+const MOON_TONES = [
+  ["#ffffff", "#e9f2ff", "#b9cdf2", "#7f97cc"],
+  ["#fbfdff", "#cfe6ff", "#8fb8ee", "#5a82c4"],
+  ["#fffaff", "#e8dcff", "#bba8ec", "#8672be"],
+  ["#fffdf0", "#fff0bd", "#efd27c", "#bb9a48"],
 ];
 
 // Star positions for the Moon atmosphere (used only when kind === 'moon')
@@ -99,17 +102,16 @@ export const Flowers = memo(function Flowers({
                 height: "var(--s)",
                 left: `${star.x}%`,
                 top: `${star.y}%`,
-                "--s": `${star.s}px`,
-                "--c": "#f6df9d", // warm bright star colour
+                "--s": `${star.s * 2.6}px`,
+                animationDelay: `${-i * 0.7}s`,
+                animationDuration: `${3.4 + (i % 5)}s`,
+                "--c": i % 3 ? "#eef4ff" : "#ffe9ad",
               } as CSSProperties
             }
           >
             <path
-              d={MOON_STAR}
-              transform="scale(.055) translate(-20 -20)"
+              d="M0-1.15C.1-.3.3-.1 1.15 0C.3.1.1.3 0 1.15C-.1.3-.3.1-1.15 0C-.3-.1-.1-.3 0-1.15Z"
               fill="var(--c)"
-              stroke="#67818f"
-              strokeWidth="1"
             />
           </svg>
         ))}
@@ -157,78 +159,47 @@ export const Flowers = memo(function Flowers({
           ) : kind === "moon" ? (
             <>
               <defs>
-                <linearGradient
+                <radialGradient
                   id={`${moonId}-moon-${i}`}
                   gradientUnits="userSpaceOnUse"
-                  x1="10"
-                  y1="7"
-                  x2="29"
-                  y2="34"
+                  cx="20"
+                  cy="20"
+                  r="19"
                 >
-                  <stop offset="0" stopColor="#fffbee" />
-                  <stop
-                    offset=".38"
-                    stopColor={Math.floor(i / 2) % 4 === 0 ? "#f6df9d" : "#edf4ef"}
-                  />
-                  <stop
-                    offset=".72"
-                    stopColor={Math.floor(i / 2) % 4 === 0 ? "#dfc482" : "#c7d8d8"}
-                  />
-                  <stop
-                    offset="1"
-                    stopColor={Math.floor(i / 2) % 4 === 0 ? "#b39b64" : "#8faab7"}
-                  />
-                </linearGradient>
+                  {MOON_TONES[Math.floor(i / 2) % 4].map((tone, n) => (
+                    <stop key={tone} offset={[0, 0.4, 0.78, 1][n]} stopColor={tone} />
+                  ))}
+                </radialGradient>
               </defs>
+              <path d={MOONFLOWER} fill={`url(#${moonId}-moon-${i})`} />
+              <path d={MOONFLOWER_VEINS} fill="#ffffff" opacity=".75" />
               <path
-                d={MOON_STAR}
-                fill={`url(#${moonId}-moon-${i})`}
-                stroke="#67818f"
-                strokeWidth=".7"
-                strokeLinejoin="round"
-              />
-              <path
-                d="M20 19.5 L27.1 22.6 L29.3 32.2 L20 26.6 L10.7 32.2 L13.2 22.6 Z"
-                fill={Math.floor(i / 2) % 4 === 0 ? "#a58d57" : "#7898a7"}
-                opacity=".22"
-              />
-              <path
-                d="M5.4 14.9 L14.7 14.5 Q15.9 14.3 16.5 13.2 L20 4.8 L23.6 13.8"
+                d={MOONFLOWER_RIM}
                 fill="none"
-                stroke="#fffdf0"
-                strokeWidth=".85"
+                stroke="#ffffff"
+                strokeWidth=".7"
                 strokeLinecap="round"
-                strokeLinejoin="round"
-                opacity=".85"
+                opacity=".9"
               />
+              <circle cx="20" cy="20" r="2.3" fill="#ffe49a" />
             </>
           ) : (
             <>
               <defs>
-                <linearGradient id={`leaf-shade-${i}`} x1="0" y1="0" x2="1" y2=".8">
-                  <stop offset="0" stopColor={LEAF_TONES[Math.floor(i / 2) % 4][0]} />
-                  <stop offset=".55" stopColor={LEAF_TONES[Math.floor(i / 2) % 4][1]} />
-                  <stop offset="1" stopColor={LEAF_TONES[Math.floor(i / 2) % 4][2]} />
+                <linearGradient id={`leaf-shade-${i}`} x1="0" y1="0" x2="1" y2=".9">
+                  {LEAF_TONES[leafTone(i)].slice(0, 3).map((tone, n) => (
+                    <stop key={tone} offset={[0, 0.52, 1][n]} stopColor={tone} />
+                  ))}
                 </linearGradient>
               </defs>
+              <path d={LEAF_SHAPES[leafShape(i)].blade} fill={`url(#leaf-shade-${i})`} />
               <path
-                d={Math.floor(i / 2) % 2 ? OAK_LEAF : MAPLE_LEAF}
-                fill={`url(#leaf-shade-${i})`}
-                stroke="#805436"
-                strokeWidth="1"
-              />
-              <path
-                d="M7 32Q13 17 30 9"
+                d={LEAF_SHAPES[leafShape(i)].veins}
                 fill="none"
-                stroke="#f6dcaa"
-                strokeWidth=".7"
-                opacity=".75"
-              />
-              <path
-                d="M5 35L29 11M14 26L12 18M20 20L29 21"
-                fill="none"
-                stroke="#805436"
-                strokeWidth="1.3"
+                stroke={LEAF_TONES[leafTone(i)][3]}
+                strokeWidth=".75"
+                strokeLinecap="round"
+                opacity=".8"
               />
             </>
           )}

@@ -28,7 +28,7 @@ test('fresh LOCKED IN defaults to Obsidian Static without writing storage or loa
 });
 
 const names = ['Obsidian Static', 'Ember Column', 'Contour Drift', 'Eclipse Bloom', 'Shard Field', 'Undertow', 'Signal Sweep', 'Wireframe Drift', 'Frost Lattice', 'Aurora Fold', 'Halftone Pulse', 'Orbital Ash', 'Event Horizon', 'Midnight Rain', 'Deep Field'];
-const structures = ['.grain + .scan', '.glow ~ .ember', 'svg path', '.halo + .core', '.shard', '.band', '.rings + .sweep', '.floor + .horizon', 'svg path', '.fold', '.dots', '.ring', 'canvas.locked-canvas', 'canvas.locked-canvas', 'canvas.locked-canvas'];
+const structures = ['.grain + .scan', '.glow ~ .ember', 'svg path', 'canvas.locked-canvas', '.shard', '.band', 'canvas.locked-canvas', '.floor + .horizon', 'svg path', '.fold', '.dots', '.ring', 'canvas.locked-canvas', 'canvas.locked-canvas', 'canvas.locked-canvas'];
 test('all fifteen choices mount only their distinct bounded effect without remounting live work', async t => {
   const v = await setup(t);
   v.fireEvent.click(v.q.getByText('Atmosphere', { selector: 'summary' }));
