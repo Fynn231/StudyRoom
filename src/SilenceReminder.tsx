@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import type { NoticeState } from "./endNotice.js";
 
 // A kind nudge before focus: a web page cannot switch on Do Not Disturb, so it
 // shows the quickest way on this device and lets the student start when ready.
@@ -32,7 +33,9 @@ export function SilenceReminder({
   minutes,
   onStart,
   onCancel,
+  notice,
 }: {
+  notice?: { state: NoticeState; choose: (on: boolean) => Promise<void> };
   minutes: number | null;
   onStart: () => void;
   onCancel: () => void;
@@ -100,6 +103,25 @@ export function SilenceReminder({
           Messages can wait until the timer ends. Study Room can't switch on Do Not Disturb for you,
           but it only takes a second: {deviceTip()}
         </p>
+        {notice && notice.state !== "unsupported" && (
+          <>
+            <label className="silence-never">
+              <input
+                type="checkbox"
+                checked={notice.state === "on"}
+                disabled={notice.state === "blocked"}
+                onChange={(e) => void notice.choose(e.target.checked)}
+              />
+              Notify me when time's up
+            </label>
+            {notice.state === "blocked" && (
+              <p className="quiet-note" role="status">
+                Notifications are blocked for this site. You can allow them in your browser's site
+                settings.
+              </p>
+            )}
+          </>
+        )}
         <label className="silence-never">
           <input type="checkbox" checked={never} onChange={(e) => setNever(e.target.checked)} />
           Don't remind me again

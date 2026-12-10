@@ -2,6 +2,7 @@ import { Walkthrough } from "./Walkthrough.js";
 import { useTabCountdown } from "./tabCountdown.js";
 import { ModesMenu } from "./ModesMenu.js";
 import { SilenceReminder, shouldRemind } from "./SilenceReminder.js";
+import { useEndNotice, useNoticeChoice } from "./endNotice.js";
 import { isModeId, modeById, modeCopy, modeStyle, type ModeId } from "./modes.js";
 import { studiedMinutes, unlockNews } from "./unlocks.js";
 import { FeaturePageIntro } from "./FeaturePageIntro.js";
@@ -698,6 +699,13 @@ function SessionApp({ endpoint, welcome = false }: { endpoint?: string; welcome?
       : "Study Room — focus together",
     running ? previewRemaining : rest && !rest.over ? restSeconds * 1000 : null,
     running ? "" : "Break",
+  );
+  const notice = useNoticeChoice();
+  useEndNotice(
+    running ? previewRemaining : rest && !rest.over ? restSeconds * 1000 : null,
+    running ? "focus" : "break",
+    timer ? Math.round(timer.durationMs / 60000) : null,
+    (!!timer && timer.endsAt !== null && remaining <= 0) || !!rest?.over,
   );
   const shared = room?.participants.find((p) => p.id === selfId)?.intention;
   function control(action: "start" | "pause" | "reset") {
@@ -1611,6 +1619,23 @@ function SessionApp({ endpoint, welcome = false }: { endpoint?: string; welcome?
                     Keep the screen awake while a timer runs
                   </label>
                 )}
+                {notice.state !== "unsupported" && (
+                  <label className="storage-option">
+                    <input
+                      type="checkbox"
+                      checked={notice.state === "on"}
+                      disabled={notice.state === "blocked"}
+                      onChange={(e) => void notice.choose(e.target.checked)}
+                    />
+                    Notify me when focus or a break ends while I'm in another tab
+                  </label>
+                )}
+                {notice.state === "blocked" && (
+                  <p className="quiet-note">
+                    Notifications are blocked for this site. You can allow them in your browser's
+                    site settings.
+                  </p>
+                )}
                 <button
                   disabled={!chimeEnabled}
                   onClick={() => {
@@ -1716,6 +1741,7 @@ function SessionApp({ endpoint, welcome = false }: { endpoint?: string; welcome?
         {silencePrompt && (
           <SilenceReminder
             minutes={durationMinutes}
+            notice={notice}
             onStart={() => {
               setSilencePrompt(false);
               control("start");
