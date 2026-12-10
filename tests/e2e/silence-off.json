@@ -1,0 +1,9 @@
+{
+  "cookies": [],
+  "origins": [
+    {
+      "origin": "http://127.0.0.1:4285",
+      "localStorage": [{ "name": "studyroom.silenceReminder.v1", "value": "off" }]
+    }
+  ]
+}
