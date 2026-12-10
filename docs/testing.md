@@ -34,3 +34,15 @@ Two internal harnesses, `atmospheres.browser.mjs` and `final-delivery.browser.mj
 The publication manifest records source/candidate SHA-256 mappings, modifications and exclusions. It excludes itself from its own hash set to avoid a recursive checksum. Verification logs remain outside the repository; a sanitized result file records the actual command exits and test counts. Basic secret/path scans are heuristic, not a comprehensive secret audit or vulnerability assessment.
 
 If this initial snapshot is committed using `StudyRoom Publication Bot <publication@studyroom.invalid>`, that is an explicitly synthetic repository-local automation identity using the reserved `.invalid` domain. It does not impersonate the owner or assert a verified GitHub user/email. No global Git identity is changed. The owner may choose a verified no-reply identity for later commits.
+
+## Recurring CI failures and fixes
+
+Read the failed job's log (`gh run view <id> --log-failed`) before re-running anything.
+
+| When | Symptom | Cause | Fix |
+| --- | --- | --- | --- |
+| 2026-12-09 (production 510181d, feat/polish-pass 5cc15c1, production + stage-c e02db19) | `workspace-navigation.spec.ts` › "repaired walkthrough keyboard dismissals…": `locator.focus: Test timeout of 90000ms exceeded` | The test pressed the next key before the page move had placed focus. Slower CI runners exposed the race. | 3e8ca01 waits for each page heading to be focused before the next key press. The assertion was not weakened. |
+| 2026-12-09 (production e02db19) | `appearance-account.test.tsx` › "valid saved-theme reload clears stale HEX errors…" failed | The test typed into the HEX field before the restored theme finished rendering. | 3e8ca01 waits for the restored value and lets effects settle before typing. |
+| Through 2026-12-09 (logged in passing runs too) | `ReferenceError: KeyboardEvent is not defined` in `npm test` output | `ModesMenu` and `Appearance` used `event instanceof KeyboardEvent`. Under the jsdom unit tests that global is not defined, so the handler threw and the Escape path went untested. | Check `event.type === "keydown"` instead. |
+
+Rule: a flaky test gets a real wait on the state it depends on, never a skip, a retry, or a longer timeout alone.
