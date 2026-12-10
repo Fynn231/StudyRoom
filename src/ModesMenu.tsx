@@ -33,8 +33,10 @@ export function ModesMenu({
     const close = (event: Event) => {
       const el = panel.current;
       if (!el?.open) return;
-      if (event instanceof KeyboardEvent) {
-        if (event.key !== "Escape") return;
+      // Check the event type, not `instanceof KeyboardEvent`: that global is missing outside a browser
+      // (the jsdom unit tests) and differs across realms, so the old check threw a ReferenceError there.
+      if (event.type === "keydown") {
+        if ((event as KeyboardEvent).key !== "Escape") return;
         el.open = false;
         el.querySelector("summary")?.focus();
       } else if (!el.contains(event.target as Node)) el.open = false;
