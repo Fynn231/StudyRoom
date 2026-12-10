@@ -78,3 +78,14 @@ self.addEventListener('fetch', event => {
     }
   })());
 });
+
+// A focus-over notification brings the student back to the open Study Room tab.
+self.addEventListener('notificationclick', event => {
+  event.notification.close();
+  event.waitUntil((async () => {
+    const open = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+    const tab = open.find(client => new URL(client.url).origin === self.location.origin);
+    if (tab) return tab.focus();
+    return self.clients.openWindow('/');
+  })());
+});

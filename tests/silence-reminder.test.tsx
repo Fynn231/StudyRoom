@@ -58,3 +58,15 @@ test('the tip matches the device', () => {
   assert.match(deviceTip('Mozilla/5.0 (Windows NT 10.0; Win64; x64)', 0), /Do not disturb/);
   assert.match(deviceTip('Mozilla/5.0 (X11; Linux x86_64)', 0), /face down/);
 });
+
+test('the card keeps the notification switch, disabled and explained, when the browser blocks it', async t => {
+  const dom = new JSDOM('<!doctype html><html><body></body></html>', { url: 'http://localhost' });
+  Object.assign(globalThis, { window: dom.window, document: dom.window.document, HTMLElement: dom.window.HTMLElement, IS_REACT_ACT_ENVIRONMENT: true });
+  const rtl = await import('@testing-library/react');
+  t.after(() => { rtl.cleanup(); dom.window.close(); });
+  const { SilenceReminder } = await import('../src/SilenceReminder.js');
+  const body = rtl.within(dom.window.document.body);
+  rtl.render(<SilenceReminder minutes={25} onStart={() => {}} onCancel={() => {}} notice={{ state: 'blocked', choose: async () => {} }} />);
+  assert.equal((body.getByRole('checkbox', { name: "Notify me when time's up" }) as HTMLInputElement).disabled, true);
+  assert.ok(body.getByText(/Notifications are blocked for this site/));
+});
