@@ -1,0 +1,26 @@
+# CI and test notes
+
+Problems that have come up more than once, and what fixed them.
+
+## Tests that race the page settling
+
+- **Symptom:** a browser test passes locally and fails in CI, often right after a page change or theme reload.
+- **Cause:** the test types or presses a key before the page move, the heading focus or the restored theme has settled.
+- **Fix:** wait for the settled state (the focused heading, the restored value) before acting. To reproduce CI slowness locally, use CPU throttling or put the machine under load.
+
+## `localStorage` in unit tests
+
+- **Symptom:** a value the app saves never appears in the jsdom window's storage.
+- **Cause:** Node has its own global `localStorage`. App code that writes to bare `localStorage` reaches Node's storage in tests, not the page's.
+- **Fix:** use `window.localStorage` in app code.
+
+## The Do Not Disturb reminder in older suites
+
+- Suites written before the reminder read it as turned off. Unit tests get this from `tests/setup.ts`, which changes what the storage reads without writing anything, so privacy tests that count stored keys still pass. Browser tests get it from `tests/e2e/silence-off.json`.
+- `tests/silence-reminder.test.tsx` and `tests/e2e/silence-reminder.spec.ts` turn the reminder back on to test the card itself.
+- `npm run test:integration` must import `tests/setup.ts` as well.
+
+## Modal dialogs and focus
+
+- While a modal `<dialog>` is open, the page behind it cannot take focus. Close the dialog before moving focus back to the button that opened it.
+- Escape inside an open dialog should close only that dialog. Page-wide Escape handlers skip events coming from `dialog[open]`.
