@@ -9,7 +9,7 @@ export function tabTitle(base: string, leftMs: number, label = ""): string {
 
 // A hidden tab slows its own timers to once a minute after a few minutes, which
 // is exactly when this title matters. A worker's timer is not slowed that way.
-function everySecond(run: () => void): () => void {
+export function everySecond(run: () => void): () => void {
   if (typeof Worker !== "undefined" && typeof Blob !== "undefined" && URL.createObjectURL) {
     try {
       const url = URL.createObjectURL(
