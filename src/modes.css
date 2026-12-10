@@ -103,3 +103,113 @@
     width: auto;
   }
 }
+
+/* The Do Not Disturb nudge flips down onto the screen before focus starts. */
+.silence-reminder {
+  width: min(440px, calc(100vw - 32px));
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  overflow: visible;
+}
+.silence-reminder::backdrop {
+  background: #0006;
+  backdrop-filter: blur(3px);
+}
+.silence-card {
+  position: relative;
+  max-height: calc(100dvh - 32px);
+  overflow: auto;
+  display: grid;
+  gap: 12px;
+  padding: 26px 24px 22px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--paper);
+  box-shadow: 0 24px 60px #0005;
+  transform-origin: 50% 0;
+}
+.silence-card h2 {
+  margin: 0;
+  font-size: 1.35rem;
+  line-height: 1.25;
+}
+.silence-card p {
+  margin: 0;
+  line-height: 1.55;
+}
+.silence-card .eyebrow {
+  color: var(--accent);
+}
+.silence-icon {
+  color: var(--accent);
+}
+.silence-never {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 10px;
+  width: fit-content;
+  min-height: 44px;
+  font-size: 0.92rem;
+  font-weight: 500;
+  cursor: pointer;
+}
+.silence-never input {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  min-width: 0;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  accent-color: var(--accent);
+}
+.silence-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 4px;
+}
+.silence-actions button {
+  min-height: 46px;
+  flex: 1 1 auto;
+}
+.silence-close {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  min-width: 44px;
+  min-height: 44px;
+  border: 0;
+  background: transparent;
+  font-size: 1.4rem;
+  line-height: 1;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .silence-card {
+    animation: silence-flip 0.62s cubic-bezier(0.2, 0.9, 0.25, 1.15) both;
+  }
+  .silence-reminder::backdrop {
+    animation: silence-dim 0.3s ease both;
+  }
+}
+@keyframes silence-flip {
+  from {
+    opacity: 0;
+    transform: perspective(900px) rotateX(-82deg) translateY(-24px);
+  }
+  60% {
+    opacity: 1;
+  }
+  to {
+    opacity: 1;
+    transform: perspective(900px) rotateX(0);
+  }
+}
+@keyframes silence-dim {
+  from {
+    opacity: 0;
+  }
+}

@@ -7,6 +7,9 @@ export default defineConfig({
   reporter: [["list"], ["json", { outputFile: ".test-output/browser-results.json" }]],
   use: {
     baseURL: "http://127.0.0.1:4285",
+    // Suites written before the Do Not Disturb reminder start as a student who
+    // turned it off; silence-reminder.spec.ts clears this to test the card.
+    storageState: "tests/e2e/silence-off.json",
     launchOptions: {
       // CI uses Playwright's pinned Chromium; local operators can choose a browser.
       executablePath:
