@@ -132,8 +132,10 @@ export function Appearance({
     const close = (event: Event) => {
       const el = disclosure.current;
       if (!el?.open) return;
-      if (event instanceof KeyboardEvent) {
-        if (event.key !== "Escape") return;
+      // Check the event type, not `instanceof KeyboardEvent`: that global is missing outside a browser
+      // (the jsdom unit tests) and differs across realms, so the old check threw a ReferenceError there.
+      if (event.type === "keydown") {
+        if ((event as KeyboardEvent).key !== "Escape") return;
         event.stopPropagation();
         el.open = false;
         el.querySelector("summary")?.focus();

@@ -1,6 +1,7 @@
 import { Walkthrough } from "./Walkthrough.js";
 import { useTabCountdown } from "./tabCountdown.js";
 import { ModesMenu } from "./ModesMenu.js";
+import { SilenceReminder, shouldRemind } from "./SilenceReminder.js";
 import { isModeId, modeById, modeCopy, modeStyle, type ModeId } from "./modes.js";
 import { studiedMinutes, unlockNews } from "./unlocks.js";
 import { FeaturePageIntro } from "./FeaturePageIntro.js";
@@ -195,6 +196,8 @@ function SessionApp({ endpoint, welcome = false }: { endpoint?: string; welcome?
       return false;
     }
   });
+  const [silencePrompt, setSilencePrompt] = useState(false);
+  const startButton = useRef<HTMLButtonElement>(null);
   const [completion, setCompletion] = useState<SessionRecord | null>(null);
   const [completionFirst, setCompletionFirst] = useState(false);
   const [storageError, setStorageError] = useState("");
@@ -305,7 +308,12 @@ function SessionApp({ endpoint, welcome = false }: { endpoint?: string; welcome?
     // Symmetric hidden gestures: five L enters, five N leaves; Escape is an emergency exit.
     let presses: number[] = [];
     function onKey(e: KeyboardEvent) {
-      if (e.key === "Escape" && lockIn) {
+      // Escape inside an open dialog closes that dialog, not Locked In.
+      if (
+        e.key === "Escape" &&
+        lockIn &&
+        !(e.target as Element | null)?.closest?.("dialog[open]")
+      ) {
         exitLockIn();
         return;
       }
@@ -627,6 +635,11 @@ function SessionApp({ endpoint, welcome = false }: { endpoint?: string; welcome?
     .padStart(2, "0")}:${(seconds % 60).toString().padStart(2, "0")}`;
   const running = timer?.endsAt !== null && remaining > 0 && !!timer;
   const fresh = !!timer && timer.endsAt === null && timer.remainingMs === timer.durationMs;
+  const promptStale = silencePrompt && (!fresh || timerDisabled);
+  useEffect(() => {
+    // Someone else started the shared clock while the card was open.
+    if (promptStale) setSilencePrompt(false);
+  }, [promptStale]);
   // A sleeping phone or laptop would miss the chime at the end of focus or a break.
   const screenNeeded = running || (!!rest && !rest.over);
   useEffect(() => {
@@ -1322,6 +1335,7 @@ function SessionApp({ endpoint, welcome = false }: { endpoint?: string; welcome?
                     </div>
                     <div className="timer-buttons">
                       <button
+                        ref={startButton}
                         className="primary"
                         data-action={running ? "pause" : fresh ? "start" : "resume"}
                         disabled={
@@ -1329,7 +1343,10 @@ function SessionApp({ endpoint, welcome = false }: { endpoint?: string; welcome?
                           (!running && remaining === 0) ||
                           (fresh && durationMinutes === null)
                         }
-                        onClick={() => control(running ? "pause" : "start")}
+                        onClick={() => {
+                          if (!running && fresh && shouldRemind()) setSilencePrompt(true);
+                          else control(running ? "pause" : "start");
+                        }}
                       >
                         {running
                           ? c("pauseFocus", "Pause focus")
@@ -1694,6 +1711,20 @@ function SessionApp({ endpoint, welcome = false }: { endpoint?: string; welcome?
               closeWelcome(false);
             }}
             sound={<WelcomeSound room={roomAmbience} />}
+          />
+        )}
+        {silencePrompt && (
+          <SilenceReminder
+            minutes={durationMinutes}
+            onStart={() => {
+              setSilencePrompt(false);
+              control("start");
+              startButton.current?.focus();
+            }}
+            onCancel={() => {
+              setSilencePrompt(false);
+              startButton.current?.focus();
+            }}
           />
         )}
         <SessionComplete
