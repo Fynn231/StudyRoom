@@ -24,3 +24,9 @@ Problems that have come up more than once, and what fixed them.
 
 - While a modal `<dialog>` is open, the page behind it cannot take focus. Close the dialog before moving focus back to the button that opened it.
 - Escape inside an open dialog should close only that dialog. Page-wide Escape handlers skip events coming from `dialog[open]`.
+
+## Timer notifications
+
+- A countdown that stops is not the same as one that ended. Pauses and resets also stop it, so the app passes an explicit `ended` signal.
+- Keep the wording of the countdown that was running. When focus ends, the app switches to break wording in the same render.
+- `tests/juliette.test.tsx` counts every `visibilitychange` listener on `document` to check the flower cleanup. App-wide features listen for window `focus` instead.
