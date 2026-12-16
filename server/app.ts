@@ -170,6 +170,11 @@ export function createStudyServer(
         "/audio/grieg-morning.mp3",
         "/audio/mendelssohn-andante.mp3",
         "/audio/satie-gymnopedie.mp3",
+        "/audio/cafe-cloud-dog.m4a",
+        "/audio/train-deja-vu.m4a",
+        "/audio/observatory-dreams.m4a",
+        "/audio/deepsea-where-its-safe.m4a",
+        "/audio/lighthouse-wicker-wind.m4a",
       ].includes(path) ||
         /^\/assets\/[A-Za-z0-9_-]+\.(?:js|css|png|svg|woff2?)$/.test(path));
     // These responses contain only public data. Module requests carry the
