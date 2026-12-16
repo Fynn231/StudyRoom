@@ -5,6 +5,8 @@ import { SilenceReminder, shouldRemind } from "./SilenceReminder.js";
 import { useEndNotice, useNoticeChoice } from "./endNotice.js";
 import { isModeId, modeById, modeCopy, modeStyle, type ModeId } from "./modes.js";
 import { studiedMinutes, unlockNews } from "./unlocks.js";
+import { TrackToast } from "./TrackToast.js";
+import { tracksOpenedBetween, type Track } from "./musicTracks.js";
 import { FeaturePageIntro } from "./FeaturePageIntro.js";
 import {
   WorkspaceNavigation,
@@ -57,7 +59,7 @@ function countSelectedPlanSteps(plan: { steps: { done: boolean }[] } | null): {
 }
 import { createFocusChime } from "./sound.js";
 import { Appearance, type FlowerEffect } from "./Appearance.js";
-import { ThemeScene, type SceneName } from "./ThemeScene.js";
+import { STAGE_SKIES, ThemeScene, type SceneName } from "./ThemeScene.js";
 import { Flowers } from "./Flowers.js";
 import { WaterRipples } from "./WaterRipples.js";
 import { CompletedSessions } from "./CompletedSessions.js";
@@ -123,6 +125,7 @@ function SessionApp({ endpoint, welcome = false }: { endpoint?: string; welcome?
   const [themeName, setThemeName] = useState("default");
   const [studied, setStudied] = useState(() => studiedMinutes(storage));
   const [news, setNews] = useState<ReturnType<typeof unlockNews> | null>(null);
+  const [newTracks, setNewTracks] = useState<Track[]>([]);
   useEffect(() => {
     // Completed here, in another tab, or brought down by account sync.
     const read = () => setStudied(studiedMinutes(storage));
@@ -790,6 +793,7 @@ function SessionApp({ endpoint, welcome = false }: { endpoint?: string; welcome?
     const after = studiedMinutes(storage);
     setStudied(after);
     setNews(unlockNews(before, after));
+    setNewTracks(tracksOpenedBetween(before, after));
     setCompletionFirst(first);
     setStorageError(saved.ok ? "" : (saved.error ?? "The session could not be saved."));
     setCompletion(record);
@@ -878,7 +882,7 @@ function SessionApp({ endpoint, welcome = false }: { endpoint?: string; welcome?
         : flowerEffect.startsWith("leaves-")
           ? "maples"
           : null;
-  // A chosen theme also takes over the room behind the timer.
+  // A chosen theme tints the room behind the timer; the study method's own painting stays.
   const stageTheme = (sceneEffect?.[1] as SceneName | undefined) ?? companion;
   const progress = timer.durationMs > 0 ? 1 - remaining / timer.durationMs : 0;
   return (
@@ -1239,21 +1243,17 @@ function SessionApp({ endpoint, welcome = false }: { endpoint?: string; welcome?
                   </section>
                 )}
                 <section className="focus-surface" aria-labelledby={`${uid}-focus-title`}>
-                  {stageTheme ? (
-                    <ThemeScene
-                      key={stageTheme}
-                      contained
-                      className="stage-scene"
-                      scene={stageTheme}
-                      moving={!flowerEffect.endsWith("static")}
-                      suspended={lockIn || welcomeOpen || view !== "study"}
-                      progress={Math.round(progress * 1000) / 1000}
-                    />
-                  ) : (
-                    <StageScene
-                      method={method}
-                      suspended={lockIn || welcomeOpen || view !== "study"}
-                      progress={Math.round(progress * 1000) / 1000}
+                  <StageScene
+                    method={method}
+                    suspended={lockIn || welcomeOpen || view !== "study"}
+                    progress={Math.round(progress * 1000) / 1000}
+                  />
+                  {stageTheme && (
+                    <div
+                      className="stage-tint"
+                      data-scene={stageTheme}
+                      style={{ background: STAGE_SKIES[stageTheme] }}
+                      aria-hidden="true"
                     />
                   )}
                   <div className="stage-shade" aria-hidden="true" />
@@ -1551,7 +1551,7 @@ function SessionApp({ endpoint, welcome = false }: { endpoint?: string; welcome?
             </div>
             <WorkspaceSection active={view} view="music">
               <div className="workspace-tools music-page">
-                <Ambience room={roomAmbience} />
+                <Ambience room={roomAmbience} studied={studied} showcase={showcase} />
               </div>
             </WorkspaceSection>
             <WorkspaceSection active={view} view="study">
@@ -1750,6 +1750,17 @@ function SessionApp({ endpoint, welcome = false }: { endpoint?: string; welcome?
             onCancel={() => {
               setSilencePrompt(false);
               startButton.current?.focus();
+            }}
+          />
+        )}
+        {!completion && !lockIn && view === "study" && newTracks.length > 0 && (
+          <TrackToast
+            tracks={newTracks}
+            onClose={() => setNewTracks([])}
+            onPlay={(track) => {
+              roomAmbience.change({ track: track.id, stopped: false, muted: false });
+              roomAmbience.play();
+              setNewTracks((list) => list.filter((t) => t.id !== track.id));
             }}
           />
         )}

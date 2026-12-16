@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { createAmbience, type AudioStatus } from "./ambienceAudio.js";
 import { usePrivateStorage } from "./privateStorage.js";
-import { TRACKS } from "./musicTracks.js";
+import { TRACKS, trackIsOpen } from "./musicTracks.js";
+import { STUDIED_KEY } from "./unlocks.js";
 import { setPlaybackSession } from "./phone.js";
 import { ownTrackId, readOwnTracks } from "./ownAudio.js";
 import { SOUNDSCAPES, type SoundscapeId } from "./soundscapes.js";
@@ -20,6 +21,18 @@ const level = (value: unknown, fallback: number) =>
   typeof value === "number" && Number.isFinite(value) && value >= 0 && value <= 1
     ? value
     : fallback;
+// A saved choice must not play a room's song before that room is open on this device.
+function savedStudy(storage: Pick<Storage, "getItem">): number {
+  const value = Number(storage.getItem(STUDIED_KEY));
+  return Number.isFinite(value) && value > 0 ? value : 0;
+}
+function showcaseOn(): boolean {
+  try {
+    return window.sessionStorage.getItem("studyroom.showcase") === "1";
+  } catch {
+    return false;
+  }
+}
 export function readRoomAudioPreference(storage: Pick<Storage, "getItem">): RoomAudioPreference {
   const defaults: RoomAudioPreference = {
     volume: 0.3,
@@ -41,8 +54,9 @@ export function readRoomAudioPreference(storage: Pick<Storage, "getItem">): Room
       rain: raw !== null && value.rain === true,
       rainVolume: level(value.rainVolume, defaults.rainVolume),
       track:
-        TRACKS.some((t) => t.id === value.track) ||
-        readOwnTracks(storage).some((t) => ownTrackId(t.id) === value.track)
+        TRACKS.some(
+          (t) => t.id === value.track && trackIsOpen(t, savedStudy(storage), showcaseOn()),
+        ) || readOwnTracks(storage).some((t) => ownTrackId(t.id) === value.track)
           ? value.track
           : defaults.track,
       mix: Object.fromEntries(
