@@ -108,7 +108,11 @@ test("the progress chart ends with this week and totals each local day", () => {
 
 test("only content-hashed files and the soundtrack are cached; pages stay fresh", () => {
   assert.match(cacheControl("/assets/index-BsyyQg0g.js"), /immutable/);
+  for (const path of ["/", "/index.html", "/sw.js", "/manifest.webmanifest", "/icon-192.png", "/icon-512.png", "/icon-maskable-512.png"])
+    assert.equal(cacheControl(path), "no-cache", `${path}: the service worker cannot install if its precache files are no-store`);
+  assert.equal(cacheControl("/api/config"), "no-store");
   assert.match(cacheControl("/audio/whimsical-study-loop.mp3"), /max-age=604800/);
-  for (const path of ["/", "/index.html", "/sw.js", "/auth/confirm", "/assets/notes.js"])
+  for (const path of ["/auth/confirm", "/apple-touch-icon.png"]) assert.equal(cacheControl(path), "no-cache", path);
+  for (const path of ["/assets/notes.js", "/spotify-connected.html", "/downloads/studyroom-focus-extension.zip"])
     assert.equal(cacheControl(path), "no-store", path);
 });

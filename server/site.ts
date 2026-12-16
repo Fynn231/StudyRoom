@@ -18,8 +18,23 @@ const types: Record<string, string> = {
 export function cacheControl(path: string): string {
   if (/^\/assets\/[\w.-]+-[\w-]{8}\.(?:js|css)$/.test(path))
     return "public, max-age=31536000, immutable";
-  return /^\/audio\/[\w-]+\.mp3$/.test(path) ? "public, max-age=604800" : "no-store";
+  if (/^\/audio\/[\w-]+\.mp3$/.test(path)) return "public, max-age=604800";
+  // The app shell is public and always revalidated. It must not be "no-store":
+  // the service worker downloads these files to precache them, and Chrome leaves
+  // that install hanging when they come back marked no-store.
+  return SHELL.has(path) ? "no-cache" : "no-store";
 }
+const SHELL = new Set([
+  "/",
+  "/index.html",
+  "/auth/confirm",
+  "/sw.js",
+  "/manifest.webmanifest",
+  "/icon-192.png",
+  "/icon-512.png",
+  "/icon-maskable-512.png",
+  "/apple-touch-icon.png",
+]);
 export const siteHandler: RequestListener = async (req, res) => {
   try {
     if (req.method !== "GET" && req.method !== "HEAD") {
