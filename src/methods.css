@@ -27,6 +27,15 @@
   inset: 0;
   z-index: -2;
 }
+/* A theme only colours the method's room, so the room still says which method is running. */
+.focus-surface > .stage-tint {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  opacity: 0.55;
+  mix-blend-mode: soft-light;
+  pointer-events: none;
+}
 /* Keeps white text readable over the brightest part of every painting. */
 .stage-shade {
   position: absolute;
