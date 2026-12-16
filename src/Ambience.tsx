@@ -1,7 +1,9 @@
 import { useId, useState } from "react";
 import { useCopy } from "./lockInCopy.js";
 import { roomAudioMessage, type RoomAmbience } from "./useRoomAmbience.js";
-import { TRACKS } from "./musicTracks.js";
+import { TRACKS, trackIsOpen, trackOpensAt } from "./musicTracks.js";
+import { MODES } from "./modes.js";
+import { amount } from "./unlocks.js";
 import {
   OWN_LIMIT,
   OWN_LIST_KEY,
@@ -28,7 +30,15 @@ export function WelcomeSound({ room }: { room: RoomAmbience }) {
   );
 }
 
-export function Ambience({ room }: { room: RoomAmbience }) {
+export function Ambience({
+  room,
+  studied = 0,
+  showcase = false,
+}: {
+  room: RoomAmbience;
+  studied?: number;
+  showcase?: boolean;
+}) {
   const { preference } = room;
   const storage = usePrivateStorage();
   const uid = useId();
@@ -127,7 +137,22 @@ export function Ambience({ room }: { room: RoomAmbience }) {
 
       <h3 id={`${uid}-music`}>Choose your music</h3>
       <div className="track-list" role="group" aria-labelledby={`${uid}-music`}>
-        {TRACKS.map((track) => option(track.id, track.name, track.style))}
+        {TRACKS.map((track) =>
+          trackIsOpen(track, studied, showcase) ? (
+            option(track.id, track.name, track.style)
+          ) : (
+            <button
+              type="button"
+              key={track.id}
+              className="track-option"
+              disabled
+              aria-label={`${track.name}, ${MODES.find((m) => m.id === track.room)?.name} theme. Opens at ${amount(trackOpensAt(track))} of study`}
+            >
+              <strong>{MODES.find((m) => m.id === track.room)?.name} theme</strong>
+              <small>Opens at {amount(trackOpensAt(track))} of study</small>
+            </button>
+          ),
+        )}
         {own.map((track) => option(ownTrackId(track.id), track.name, "Your file"))}
       </div>
       <div className="own-audio">
