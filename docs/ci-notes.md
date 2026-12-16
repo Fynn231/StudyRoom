@@ -30,3 +30,9 @@ Problems that have come up more than once, and what fixed them.
 - A countdown that stops is not the same as one that ended. Pauses and resets also stop it, so the app passes an explicit `ended` signal.
 - Keep the wording of the countdown that was running. When focus ends, the app switches to break wording in the same render.
 - `tests/juliette.test.tsx` counts every `visibilitychange` listener on `document` to check the flower cleanup. App-wide features listen for window `focus` instead.
+
+## Service worker never activates
+
+- **Symptom:** the app registers its service worker, but it stays "installing" forever, so there is no offline shell and no Android notifications.
+- **Cause:** the server sent `Cache-Control: no-store` for the files the worker downloads to precache (page, manifest, icons). Chrome leaves the install hanging when they come back no-store.
+- **Fix:** `server/site.ts` sends `no-cache` for those public shell files. `tests/e2e/service-worker.spec.ts` fails if the worker does not activate.
