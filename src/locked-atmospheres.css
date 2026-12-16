@@ -520,21 +520,27 @@
 }
 .atmosphere-options {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 10px;
+  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+  gap: 14px;
 }
+/* Picture on top, words underneath with room to breathe, so nothing is squeezed beside it. */
 .lock-in-mode .atmosphere-options button {
   display: flex;
-  align-items: center;
-  gap: 12px;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 14px;
   text-align: left;
-  min-height: 82px;
   min-width: 0;
-  padding: 12px;
+  padding: 14px;
+}
+.lock-in-mode .atmosphere-options .atmosphere-preview {
+  flex: 0 0 auto;
+  width: 100%;
+  height: 84px;
 }
 .lock-in-mode .atmosphere-options button[aria-pressed="true"] {
   border: 2px solid var(--accent);
-  padding: 11px;
+  padding: 13px;
   background: #252c32;
 }
 .atmosphere-options button > span:last-child {
@@ -542,16 +548,18 @@
 }
 .atmosphere-options strong {
   display: block;
-  font-size: 0.82rem;
-  line-height: 1.5;
+  font-size: 0.92rem;
+  line-height: 1.4;
   font-weight: 650;
+  overflow-wrap: anywhere;
 }
 .atmosphere-options small {
   display: block;
   color: var(--muted);
-  font-size: 0.75rem;
-  line-height: 1.5;
-  margin-top: 3px;
+  font-size: 0.8rem;
+  line-height: 1.55;
+  margin-top: 6px;
+  overflow-wrap: anywhere;
 }
 .atmosphere-chips {
   display: flex;
@@ -569,18 +577,7 @@
   cursor: pointer;
   margin-bottom: 8px;
 }
-@media (max-width: 1000px) {
-  .atmosphere-options {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
 @media (max-width: 640px) {
-  .atmosphere-options {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .lock-in-mode .atmosphere-options button {
-    min-height: 76px;
-  }
   .lock-in-mode .focus-top {
     flex-wrap: wrap;
   }

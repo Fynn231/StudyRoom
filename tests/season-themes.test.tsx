@@ -55,8 +55,14 @@ test("a chosen theme paints the timer card, and reset returns the study-method r
     ["Summer Meadow", "meadow"],
   ]) {
     fireEvent.click(q.getByRole("button", { name: theme }));
-    assert.equal(stage().dataset.scene, scene, theme);
+    assert.equal(
+      view.container.querySelector<HTMLElement>(".focus-surface .stage-tint")?.dataset.scene,
+      scene,
+      theme,
+    );
+    assert.ok(stage().dataset.stage, `${theme} keeps the method room`);
   }
   fireEvent.click(q.getByRole("button", { name: "Reset appearance to white and sage" }));
   assert.ok(stage().dataset.stage);
+  assert.equal(view.container.querySelector(".focus-surface .stage-tint"), null);
 });

@@ -6,6 +6,7 @@ const root = fileURLToPath(new URL("../dist/", import.meta.url));
 const types: Record<string, string> = {
   ".zip": "application/zip",
   ".mp3": "audio/mpeg",
+  ".m4a": "audio/mp4",
   ".html": "text/html; charset=utf-8",
   ".js": "text/javascript; charset=utf-8",
   ".css": "text/css; charset=utf-8",
@@ -18,7 +19,7 @@ const types: Record<string, string> = {
 export function cacheControl(path: string): string {
   if (/^\/assets\/[\w.-]+-[\w-]{8}\.(?:js|css)$/.test(path))
     return "public, max-age=31536000, immutable";
-  if (/^\/audio\/[\w-]+\.mp3$/.test(path)) return "public, max-age=604800";
+  if (/^\/audio\/[\w-]+\.(?:mp3|m4a)$/.test(path)) return "public, max-age=604800";
   // The app shell is public and always revalidated. It must not be "no-store":
   // the service worker downloads these files to precache them, and Chrome leaves
   // that install hanging when they come back marked no-store.
