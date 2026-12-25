@@ -188,16 +188,21 @@ export function createStudyServer(
     }
     let identity;
     if (hosted) {
+      // Every visitor reaches this process through Render's proxy, so this per-address
+      // budget is shared. The health check carries no data and must never be refused:
+      // the keep-awake ping and Render's own checks depend on it, and counting them
+      // would also use up the budget real visitors share.
+      const healthCheck = path === "/healthz" && (req.method === "GET" || req.method === "HEAD");
       const now = Date.now();
       for (const [key, bucket] of httpBuckets)
         if (now - bucket.start >= 60000) httpBuckets.delete(key);
       const key = req.socket.remoteAddress ?? "unknown";
       let bucket = httpBuckets.get(key);
-      if (!bucket && httpBuckets.size < 1024) {
+      if (!healthCheck && !bucket && httpBuckets.size < 1024) {
         bucket = { start: now, count: 0 };
         httpBuckets.set(key, bucket);
       }
-      if (!bucket || ++bucket.count > 240) {
+      if (!healthCheck && (!bucket || ++bucket.count > 240)) {
         res.writeHead(429);
         res.end();
         return;
