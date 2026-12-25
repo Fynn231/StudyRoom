@@ -36,3 +36,11 @@ Problems that have come up more than once, and what fixed them.
 - **Symptom:** the app registers its service worker, but it stays "installing" forever, so there is no offline shell and no Android notifications.
 - **Cause:** the server sent `Cache-Control: no-store` for the files the worker downloads to precache (page, manifest, icons). Chrome leaves the install hanging when they come back no-store.
 - **Fix:** `server/site.ts` sends `no-cache` for those public shell files. `tests/e2e/service-worker.spec.ts` fails if the worker does not activate.
+
+## Keep-awake ping failing with 429
+
+- **Symptom:** the "Keep site awake" workflow failed on most runs with `curl: (22) ... error: 429`; GitHub emailed each failure. The site itself was up.
+- **Cause:** hosted mode never trusts forwarded headers, so every request reaches the server from Render's proxy address and shares one 240-requests-a-minute budget. The ping fell into that shared budget and was refused whenever real traffic (or Render's own checks) had spent it.
+- **Fix:** `/healthz` GET/HEAD no longer counts toward, or is refused by, that budget (`server/app.ts`, test `tests/hosted-health.test.ts`).
+- **Still true:** ordinary pages and files share that one budget across all visitors. If many people use the site at once they can be refused too; fixing that needs a decision on trusting Render's forwarded address, which is deliberately off today.
+- **GitHub's schedule:** scheduled runs are best-effort and often arrive every few hours, not every 10 minutes, so the ping alone cannot guarantee the site never sleeps.
