@@ -44,3 +44,10 @@ Problems that have come up more than once, and what fixed them.
 - **Fix:** `/healthz` GET/HEAD no longer counts toward, or is refused by, that budget (`server/app.ts`, test `tests/hosted-health.test.ts`).
 - **Still true:** ordinary pages and files share that one budget across all visitors. If many people use the site at once they can be refused too; fixing that needs a decision on trusting Render's forwarded address, which is deliberately off today.
 - **GitHub's schedule:** scheduled runs are best-effort and often arrive every few hours, not every 10 minutes, so the ping alone cannot guarantee the site never sleeps.
+
+## Keep-awake ping still failing after the health-check fix
+
+The app exempts `/healthz` from its rate limit (see above), yet scheduled runs kept
+returning 429 (3 of 14 passed on 2026-12-26). The 429 is probably produced outside the
+app. The ping now prints the status, headers and body of each failed attempt; read the
+`server:` and `cf-*` headers in the next failed run to see who answered.
