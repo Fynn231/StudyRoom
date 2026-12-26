@@ -12,4 +12,19 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 3
     steps:
-      - run: curl --fail --silent --show-error --max-time 120 --retry 2 --retry-delay 20 https://studyroom-xbro.onrender.com/healthz
+      - name: Ping the health check
+        run: |
+          # On failure, print the status and response headers so the log shows who
+          # answered (the app, Render or Cloudflare) instead of just "429".
+          for attempt in 1 2 3; do
+            code=$(curl --silent --show-error --max-time 120 \
+              --dump-header headers.txt --output body.txt \
+              --write-out '%{http_code}' https://studyroom-xbro.onrender.com/healthz) || code=000
+            echo "attempt $attempt: HTTP $code"
+            if [ "$code" = "200" ]; then exit 0; fi
+            cat headers.txt
+            head -c 500 body.txt
+            echo
+            sleep 20
+          done
+          exit 1
