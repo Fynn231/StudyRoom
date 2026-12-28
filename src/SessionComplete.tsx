@@ -64,7 +64,11 @@ export function SessionComplete({
   onBreak,
   onClose,
   unlocks = null,
+  dueCards = 0,
+  onReview,
 }: {
+  dueCards?: number;
+  onReview?: () => void;
   unlocks?: { opened: string[]; next: { name: string; minutes: number } | null } | null;
   open: boolean;
   record: SessionRecord | null;
@@ -201,6 +205,12 @@ export function SessionComplete({
             {amount(unlocks.next.minutes)} more studying opens {unlocks.next.name}.
           </p>
         ) : null}
+
+        {!locked && dueCards > 0 && onReview && (
+          <button className="sc-break" onClick={onReview}>
+            Review {dueCards} due {dueCards === 1 ? "card" : "cards"}
+          </button>
+        )}
 
         {breakMinutes !== null && onBreak && (
           <button className="sc-break" onClick={() => onBreak(breakMinutes)}>
