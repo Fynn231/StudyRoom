@@ -435,3 +435,38 @@
     0 0 6px #000c,
     0 1px 2px #000;
 }
+.card-maker {
+  margin-top: 18px;
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+}
+.card-maker summary {
+  min-height: 44px;
+  align-content: center;
+  font-weight: 600;
+  cursor: pointer;
+}
+.card-maker .quiet-note {
+  margin: 4px 0 10px;
+}
+.card-suggestions ul {
+  max-height: 360px;
+  margin: 12px 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+.card-suggestions li {
+  border-bottom: 1px solid var(--line);
+}
+.card-suggestions label {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  padding: 10px 0;
+  overflow-wrap: anywhere;
+}
+.card-suggestions label > span {
+  display: grid;
+  gap: 2px;
+}
