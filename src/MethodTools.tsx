@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useId, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { usePrivateKey, usePrivateStorage, STORED_EVENT } from "./privateStorage.js";
 import {
   addCards,
@@ -13,6 +13,7 @@ import {
   type CardText,
   type ReviewCard,
 } from "./reviewDeck.js";
+import { MAX_NOTES, suggestCards } from "./cardMaker.js";
 import { StageThumb } from "./StageScene.js";
 import { METHODS, methodById, type MethodId } from "./studyMethods.js";
 
@@ -127,6 +128,124 @@ function CardForm({
         {message || "Cards are saved in this browser only."}
       </p>
     </form>
+  );
+}
+
+function NotesToCards({ deck }: { deck: Deck }) {
+  const id = useId();
+  const [notes, setNotes] = useState("");
+  const [found, setFound] = useState<{ cards: CardText[]; extra: number } | null>(null);
+  const [chosen, setChosen] = useState<boolean[]>([]);
+  const [message, setMessage] = useState("");
+  const notesBox = useRef<HTMLTextAreaElement>(null);
+  const picked = found ? found.cards.filter((_, i) => chosen[i]) : [];
+  return (
+    <details className="card-maker">
+      <summary>Make cards from your notes</summary>
+      <p className="quiet-note">
+        Paste class notes, lecture text or practice problems. The more of your own material you add,
+        the better the cards fit your class. Your notes stay in this browser: nothing is uploaded or
+        sent to AI.
+      </p>
+      <label htmlFor={`${id}-notes`}>Your notes</label>
+      <textarea
+        id={`${id}-notes`}
+        ref={notesBox}
+        rows={6}
+        value={notes}
+        maxLength={MAX_NOTES}
+        placeholder={
+          "Term: what it means\nThe heart is the organ that pumps blood.\nQuestion? | Answer"
+        }
+        onChange={(e) => {
+          setNotes(e.target.value);
+          setFound(null);
+          setMessage("");
+        }}
+      />
+      <button
+        type="button"
+        disabled={!notes.trim()}
+        onClick={() => {
+          const result = suggestCards(notes);
+          setFound(result);
+          setChosen(result.cards.map(() => true));
+          setMessage("");
+        }}
+      >
+        Find cards
+      </button>
+      {found && found.cards.length === 0 && (
+        <p role="status" className="quiet-note">
+          No cards found. Try lines like “Term: meaning”, “Question? | Answer”, or sentences like “X
+          is …”.
+        </p>
+      )}
+      {found && found.cards.length > 0 && (
+        <div className="card-suggestions">
+          <p role="status">
+            Found {found.cards.length} {found.cards.length === 1 ? "card" : "cards"}
+            {found.extra > 0 ? ` (${found.extra} more left out; save these, then paste again)` : ""}
+            . Untick any that are wrong, and check the rest against your class material.
+          </p>
+          <ul>
+            {found.cards.map((card, i) => (
+              <li key={`${i}-${card.question}`}>
+                <label>
+                  <input
+                    type="checkbox"
+                    checked={!!chosen[i]}
+                    onChange={(e) =>
+                      setChosen(chosen.map((value, at) => (at === i ? e.target.checked : value)))
+                    }
+                  />
+                  <span>
+                    <strong>{card.question}</strong>
+                    <span>{card.answer}</span>
+                  </span>
+                </label>
+              </li>
+            ))}
+          </ul>
+          <button
+            type="button"
+            className="primary"
+            disabled={picked.length === 0}
+            onClick={() => {
+              const have = new Set(
+                (deck.deck ?? []).map((c) => `${c.question.trim()}\n${c.answer.trim()}`),
+              );
+              const added = picked.filter(
+                (c) => !have.has(`${c.question.trim()}\n${c.answer.trim()}`),
+              ).length;
+              const error = deck.add(picked);
+              setMessage(
+                error ||
+                  (added === 0
+                    ? "Those cards were already in your deck."
+                    : `Saved ${added} ${added === 1 ? "card" : "cards"}.`),
+              );
+              if (!error) {
+                setFound(null);
+                setNotes("");
+                notesBox.current?.focus();
+              }
+            }}
+          >
+            Save {picked.length} {picked.length === 1 ? "card" : "cards"}
+          </button>
+        </div>
+      )}
+      {notes.length >= MAX_NOTES && (
+        <p className="quiet-note">
+          Only the first {MAX_NOTES.toLocaleString()} characters are used. Paste the rest in a
+          second batch.
+        </p>
+      )}
+      <p role="status" className="quiet-note">
+        {message}
+      </p>
+    </details>
   );
 }
 
@@ -261,6 +380,7 @@ function SpacedTool({ deck }: { deck: Deck }) {
         </p>
       )}
       <CardForm deck={deck} />
+      <NotesToCards deck={deck} />
       {cards.length > 0 && (
         <details className="deck-list">
           <summary>All cards ({cards.length})</summary>

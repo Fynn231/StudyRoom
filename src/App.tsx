@@ -65,7 +65,8 @@ import { WaterRipples } from "./WaterRipples.js";
 import { CompletedSessions } from "./CompletedSessions.js";
 import { NormalGradient } from "./NormalGradient.js";
 import { StageScene } from "./StageScene.js";
-import { MethodPicker, MethodTool } from "./MethodTools.js";
+import { MethodPicker, MethodTool, useReviewDeck } from "./MethodTools.js";
+import { dueCards } from "./reviewDeck.js";
 import { METHOD_KEY, methodById, readMethod, restMinutes, type MethodId } from "./studyMethods.js";
 import { ClassBuilder, ClassInvite } from "./ClassSession.js";
 import { readClassHash, type ClassSession } from "./classLink.js";
@@ -676,6 +677,14 @@ function SessionApp({ endpoint, welcome = false }: { endpoint?: string; welcome?
     setClassTopics(session.topics);
     if (!draft.trim()) setDraft(session.title);
     closeClassSession();
+    navigate("study");
+  }
+  const reviewDeck = useReviewDeck();
+  const reviewDue = reviewDeck.deck ? dueCards(reviewDeck.deck, Date.now()).length : 0;
+  function reviewDueCards() {
+    setCompletion(null);
+    // Only shows the review tool: it leaves the remembered method and the clock alone.
+    setMethod("spaced");
     navigate("study");
   }
   function startBreak(length: number) {
@@ -1772,6 +1781,8 @@ function SessionApp({ endpoint, welcome = false }: { endpoint?: string; welcome?
           firstVisit={completionFirst}
           storageError={storageError}
           breakMinutes={breakOffer}
+          dueCards={reviewDue}
+          onReview={reviewDueCards}
           onBreak={startBreak}
           onClose={() => setCompletion(null)}
         />
