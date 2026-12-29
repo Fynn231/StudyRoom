@@ -51,3 +51,10 @@ The app exempts `/healthz` from its rate limit (see above), yet scheduled runs k
 returning 429 (3 of 14 passed on 2026-12-26). The 429 is probably produced outside the
 app. The ping now prints the status, headers and body of each failed attempt; read the
 `server:` and `cf-*` headers in the next failed run to see who answered.
+
+## `verify` cancelled at 30 minutes
+
+- **Symptom:** on 2026-12-28 one `verify` run on the flashcards PRs ended as "cancelled" after exactly 30 minutes, and the PR showed `BLOCKED` although no test failed. The passing runs of the same commit took 28 to 29 minutes.
+- **Cause:** the browser suite had grown to about 29 minutes, so any slow runner hit the job's `timeout-minutes: 30`. A cancelled run counts against the required `verify` check.
+- **Fix:** the job limit is now 45 minutes. No test was skipped or loosened. Rerunning the cancelled job also worked (`gh run rerun <id>`).
+- **Watch:** if a run nears 40 minutes, split the browser suite into shards instead of raising the limit again.
