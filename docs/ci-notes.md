@@ -58,3 +58,10 @@ app. The ping now prints the status, headers and body of each failed attempt; re
 - **Cause:** the browser suite had grown to about 29 minutes, so any slow runner hit the job's `timeout-minutes: 30`. A cancelled run counts against the required `verify` check.
 - **Fix:** the job limit is now 45 minutes. No test was skipped or loosened. Rerunning the cancelled job also worked (`gh run rerun <id>`).
 - **Watch:** if a run nears 40 minutes, split the browser suite into shards instead of raising the limit again.
+
+## Keep-awake workflow removed: Render and Cloudflare refuse GitHub's runners
+
+- **Finding (2026-12-29):** the diagnostic logging showed the failures are not produced by the app. Failed pings got `HTTP 429` with `x-render-routing: hibernate-rate-limited` (Render's edge refusing to wake a sleeping service for that caller) and, on a later attempt, `cf-mitigated: challenge` (a Cloudflare bot challenge). Only 2 of the last 7 scheduled runs passed.
+- **Decision:** `.github/workflows/keep-awake.yml` was deleted, because it cannot succeed and only emailed failures. The app's `/healthz` rate-limit exemption stays; Render's own checks use it.
+- **Do not re-add a GitHub Actions ping.** Use a pinger on another network (for example UptimeRobot or cron-job.org, every 5 minutes against `/healthz`) and check its first results for the same challenge, or move the service to a paid Render plan that does not sleep.
+- **Until then:** the first visitor after 15 idle minutes waits about a minute for the site to wake.
