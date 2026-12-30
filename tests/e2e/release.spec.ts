@@ -277,7 +277,7 @@ test("completion: saved before feedback, stable drafts/focus through ticks, keyb
   await page.clock.install();
   await page.getByLabel("Focus length", { exact: true }).fill("1");
   await page.getByRole("button", { name: "Start focus", exact: true }).click();
-  await page.clock.runFor(60100);
+  await page.clock.fastForward(60100);
   const dialog = page.getByRole("dialog");
   await expect(dialog).toBeVisible();
   const rating = dialog.getByRole("radio", { name: "4 out of 5", exact: true }).first();
@@ -298,7 +298,7 @@ test("completion: saved before feedback, stable drafts/focus through ticks, keyb
   expect(sessions[0].rating).toBe(4);
   await page.locator("[data-action=reset]").click();
   await page.locator("[data-action=start]").click();
-  await page.clock.runFor(60100);
+  await page.clock.fastForward(60100);
   await expect(dialog).toBeVisible();
   await dialog.getByRole("button", { name: "Skip", exact: true }).click();
   expect(

@@ -65,3 +65,9 @@ app. The ping now prints the status, headers and body of each failed attempt; re
 - **Decision:** `.github/workflows/keep-awake.yml` was deleted, because it cannot succeed and only emailed failures. The app's `/healthz` rate-limit exemption stays; Render's own checks use it.
 - **Do not re-add a GitHub Actions ping.** Use a pinger on another network (for example UptimeRobot or cron-job.org, every 5 minutes against `/healthz`) and check its first results for the same challenge, or move the service to a paid Render plan that does not sleep.
 - **Until then:** the first visitor after 15 idle minutes waits about a minute for the site to wake.
+
+## Completion tests timed out on slow runners
+
+- **Symptom:** on 2026-12-29 two browser tests (`header-profile.spec.ts` "reopening profile…" and `release.spec.ts` "completion: saved before feedback…") hit the 90-second test limit waiting for the session-complete dialog. They passed locally and on rerun.
+- **Cause:** they advanced the fake clock with `page.clock.runFor(60100)`, which replays every animation frame in 60 seconds of fake time. The room scenes animate, so that took about 20 seconds on a fast Mac and over 90 on a slow runner. (`fastForward` took 7 ms; reduced motion took 1 s.)
+- **Fix:** tests that only need a one-minute session to finish use `page.clock.fastForward(...)`. Use `runFor` only for a short span where the test checks what happens tick by tick.
