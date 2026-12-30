@@ -45,7 +45,7 @@ test("a finished session offers a break that never counts as focus", async ({ pa
   await page.goto("/?view=study");
   await page.getByLabel("Focus length").fill("1");
   await page.getByRole("button", { name: "Start focus", exact: true }).click();
-  await page.clock.runFor(61_000);
+  await page.clock.fastForward(61_000);
   await page.getByRole("button", { name: "Take a 5-minute break" }).click();
   await expect(page.getByText("On a break:")).toBeVisible();
   await expect(page.getByRole("timer")).toHaveText("01:00");

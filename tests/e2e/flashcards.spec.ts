@@ -37,7 +37,7 @@ test("notes become cards the student chooses, and a finished session offers to r
   await page.getByRole("button", { name: pick("Pomodoro") }).click();
   await page.getByLabel("Focus length").fill("1");
   await page.getByRole("button", { name: "Start focus", exact: true }).click();
-  await page.clock.runFor(61_000);
+  await page.clock.fastForward(61_000);
   await page.getByRole("button", { name: "Review 2 due cards" }).click();
   await expect(page.getByRole("dialog")).toBeHidden();
   const review = page.getByRole("region", { name: "Card to review" });
@@ -50,7 +50,7 @@ test("a finished session offers no review when no cards are due", async ({ page 
   await page.goto("/?view=study");
   await page.getByLabel("Focus length").fill("1");
   await page.getByRole("button", { name: "Start focus", exact: true }).click();
-  await page.clock.runFor(61_000);
+  await page.clock.fastForward(61_000);
   await expect(page.getByRole("dialog")).toBeVisible();
   await expect(page.getByRole("button", { name: /Review \d+ due/ })).toHaveCount(0);
 });
