@@ -108,7 +108,7 @@ test("reopening profile refreshes real completed cycles without resetting privat
   for (const cycles of [1, 2]) {
     if (cycles > 1) await page.locator("[data-action=reset]").click();
     await page.locator("[data-action=start]").click();
-    await page.clock.runFor(60100);
+    await page.clock.fastForward(60100);
     const completion = page.getByRole("dialog");
     await expect(completion).toBeVisible();
     await completion.getByRole("button", { name: "Skip", exact: true }).click();
