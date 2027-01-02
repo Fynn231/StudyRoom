@@ -22,7 +22,7 @@ Typing an intention or importing/building a plan does not publish it to a room. 
 
 ## Current status and review
 
-This is a working beta, not a finished cross-platform product. The private review branch contains changes beyond the historical main baseline. See [engineering review](docs/engineering-review-20261102.md) for readiness, limitations and priorities. Historical hash manifests describe their named snapshots only, not the current tree.
+This is a working beta, not a finished cross-platform product.
 
 - Home supports returning users and a paused timer checkpoint.
 - Focus view hides secondary tools without starting or resetting your timer. System DND remains manual on iOS and other devices.
@@ -87,7 +87,7 @@ The portable default suite retains the original runtime, UI, privacy, origin, au
 
 Auth/provider HTTP fixtures and model subprocess fixtures are **synthetic**. They test the actual application boundaries but do not establish genuine email delivery, Google consent, live Supabase session-row behavior, Spotify consent/DRM or real model output. Browser emulation is not physical mobile-device testing. Container execution and live Render deployment require their own verification.
 
-`docs/publication-manifest.json` maps the selected source baseline to candidate hashes and records exclusions; it deliberately omits machine paths and internal reports. It is a limited provenance aid, not a guarantee that no sensitive data exists. Keep all future keys, user data and test outputs out of Git.
+Keep all keys, user data and test outputs out of Git.
 
 ## Consistent review checks
 
