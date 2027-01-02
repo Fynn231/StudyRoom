@@ -20,7 +20,6 @@ import { useEffect, useId, useRef, useState, type CSSProperties } from "react";
 import { flushSync } from "react-dom";
 import { io, type Socket } from "socket.io-client";
 import { accountMode, useOptionalAuth } from "./auth";
-import { SignInPrompt } from "./SignInPrompt.js";
 import type { Reply, RoomState } from "./protocol.js";
 import { PrivateReview } from "./PrivateReview.js";
 import { QuickGuide } from "./QuickGuide.js";
